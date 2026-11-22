@@ -258,6 +258,11 @@ class YamlDatasetWriter {
     if (Object.keys(timeSeries).length === 0) {
       timeSeries.daily = this.normalizeTimeSeriesData(null);
     }
+
+    // Per-path daily counts: only for sites that opt in (parserOptions.pathDaily)
+    if (timeSeriesData && timeSeriesData.dailyByPath) {
+      timeSeries.dailyByPath = this.normalizeDailyByPath(timeSeriesData.dailyByPath);
+    }
     
     return timeSeries;
   }
@@ -293,6 +298,55 @@ class YamlDatasetWriter {
   }
 
   /**
+   * Normalize the per-path daily series: `{ maxPaths, days: [{ date, pageviews, totalPaths, paths }] }`
+   * @param {Object} data - As AnalyticsCalculator.generateDailyByPath returns it
+   * @returns {Object} Normalized series
+   * @private
+   */
+  normalizeDailyByPath(data) {
+    return {
+      maxPaths: data.maxPaths || null,
+      days: (data.days || []).map(day => ({
+        date: day.date,
+        pageviews: day.pageviews || 0,
+        totalPaths: day.totalPaths || 0,
+        paths: (day.paths || []).map(p => ({
+          path: p.path,
+          pageviews: p.pageviews || 0,
+          uniqueVisitors: p.uniqueVisitors || 0
+        }))
+      }))
+    };
+  }
+
+  /**
+   * Merge per-path daily series day by day, as mergeTimeSeriesPeriod does for daily buckets: a new
+   * day replaces the stored one, except the oldest new day, which can be partial (its logs were
+   * rotated away mid-day) and so never replaces a stored day that counted more.
+   * @param {Object} existing - Stored series
+   * @param {Object} newData - Series from this run
+   * @returns {Object} Merged series
+   * @private
+   */
+  mergeDailyByPath(existing, newData) {
+    const days = new Map();
+    (existing.days || []).forEach(day => days.set(day.date, day));
+    const newDays = newData.days || [];
+    const oldestNew = newDays.reduce((min, d) => (min === null || d.date < min ? d.date : min), null);
+    newDays.forEach(day => {
+      const stored = days.get(day.date);
+      if (day.date === oldestNew && stored && (stored.pageviews || 0) > (day.pageviews || 0)) {
+        return;
+      }
+      days.set(day.date, day);
+    });
+    return {
+      maxPaths: newData.maxPaths,
+      days: Array.from(days.values()).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    };
+  }
+
+  /**
    * Merge existing dataset with new data (Requirements 9.6)
    * @param {Object} existingDataset - Existing dataset
    * @param {Object} newData - New analytics data
@@ -321,6 +375,15 @@ class YamlDatasetWriter {
           }
         }
       });
+
+      // Per-path days are kept like the daily buckets. A site that turns pathDaily off keeps what
+      // it has (no new days are added); delete the key from the dataset to drop it.
+      const storedByPath = existingDataset.timeSeries.dailyByPath;
+      if (storedByPath) {
+        mergedDataset.timeSeries.dailyByPath = mergedDataset.timeSeries.dailyByPath
+          ? this.mergeDailyByPath(storedByPath, mergedDataset.timeSeries.dailyByPath)
+          : storedByPath;
+      }
     }
 
     // Update metadata with merge information

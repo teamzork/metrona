@@ -19,7 +19,7 @@ const INSTRUCTIONS = `Metrona counts website traffic from web server access logs
 
 What each number covers:
 - list_sites and get_top: the log files still on the server, usually the last 2-30 days (the "period" field says which). Top pages and referrers exist only for that whole window, not per day, so they can't show change over time on their own.
-- get_daily_trend: one row per UTC day, kept long after the log files are rotated away. Use it for anything over time. Visitors in it are per day; adding days together counts a returning visitor more than once.
+- get_daily_trend: one row per UTC day, kept long after the log files are rotated away. Use it for anything over time. Visitors in it are per day; adding days together counts a returning visitor more than once. With "path" it answers for one page or link, on sites that keep per-path days (parserOptions.pathDaily); a day is left out when that path had no pageviews then.
 
 Start with list_sites to get the site ids.`;
 
@@ -117,17 +117,34 @@ export function createServer({ dataDir = DEFAULT_DATA_DIR, version = '1.0.0' } =
 
   tool('get_daily_trend', {
     title: 'Daily trend',
-    description: 'Pageviews and visitors for each UTC day, optionally from and to a date (YYYY-MM-DD, both included). Kept after old logs are rotated away.',
+    description: 'Pageviews and visitors for each UTC day, optionally from and to a date (YYYY-MM-DD, both included), for the whole site or for one path. Kept after old logs are rotated away. Per-path days exist only for sites with parserOptions.pathDaily on; a day is left out when the path had no pageviews then.',
     inputSchema: {
       siteId,
       from: z.string().regex(DATE).optional().describe('First day, YYYY-MM-DD'),
       to: z.string().regex(DATE).optional().describe('Last day, YYYY-MM-DD'),
+      path: z.string().startsWith('/').optional().describe('Only this path, e.g. "/about" (no query string). Omit for the whole site'),
     },
-  }, async ({ siteId: id, from = '0000-00-00', to = '9999-99-99' }) => {
+  }, async ({ siteId: id, from = '0000-00-00', to = '9999-99-99', path: onePath }) => {
     const data = await files.load(id);
-    const days = ((data.time_series && data.time_series.daily) || []).filter((d) => d.date >= from && d.date <= to);
+    const series = data.time_series || {};
+    let source = series.daily || [];
+    if (onePath !== undefined) {
+      if (!series.daily_by_path) {
+        throw new Error(`Site "${id}" doesn't keep per-path daily counts. Turn on parserOptions.pathDaily for it in metrona.yaml; days are counted from then on.`);
+      }
+      source = series.daily_by_path[onePath] || [];
+    }
+    const days = source.filter((d) => d.date >= from && d.date <= to);
     const pageviews = days.reduce((sum, d) => sum + (d.pageviews || 0), 0);
-    return { siteId: id, from: days[0]?.date ?? null, to: days.at(-1)?.date ?? null, days: days.length, pageviews, daily: days };
+    return {
+      siteId: id,
+      ...(onePath !== undefined && { path: onePath }),
+      from: days[0]?.date ?? null,
+      to: days.at(-1)?.date ?? null,
+      days: days.length,
+      pageviews,
+      daily: days,
+    };
   });
 
   return server;

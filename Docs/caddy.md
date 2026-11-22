@@ -37,6 +37,24 @@ Both read the same config file: start from `templates/config/metrona.yaml.exampl
 - `collapsePrefixes: ["/r/"]` — paths whose remainder is a secret (tokenised links) are counted as
   `/r/:token`. Better still, `log_skip` them in Caddy so the tokens never reach the disk.
 - `hosts: [a.example.com]` — when several hosts share one log file, count only these.
+- `pathDaily: true` — also keep pageviews and visitors per path per UTC day (nginx sites too).
+  Off by default. Like the daily totals, these days stay in the dataset after the logs are rotated
+  away, and the dashboard file gets them as `time_series.daily_by_path`, keyed by path:
+
+  ```yaml
+  time_series:
+    daily_by_path:
+      /tl:
+        - { date: "2026-10-04", pageviews: 3, unique_visitors: 2 }
+        - { date: "2026-10-05", pageviews: 1, unique_visitors: 1 }
+  ```
+
+  Paths count as top pages count them (same pageview rules, query strings dropped, redirects
+  included). A day is missing for a path when it had no pageviews that day, or wasn't among the
+  day's `pathDailyMaxPaths` most viewed paths (default 100, at most 10000). Counting starts with
+  the next run and covers the log files still on disk; days already rotated away can't be
+  recovered. Turning it off stops adding days but keeps the ones stored; delete
+  `timeSeries.dailyByPath` from `datasets/analytics-<siteId>.yaml` to drop them.
 
 Beside `parserOptions`, a site can set `rotationNaming`: `caddy` (dated files such as
 `site-2026-10-05T04-00-00.000.log` beside `site.log`) or `suffix` (logrotate's `.1`, `.gz`). It

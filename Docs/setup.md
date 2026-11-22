@@ -185,7 +185,9 @@ separate log with the visitor's address (it explains how).
 Rotation: Metrona reads each site's current log plus the files rotated beside it (logrotate's
 `.1`, or Caddy's dated files). It keeps day-by-day totals after files are rotated away, so hourly
 runs miss nothing. Top pages and referrers cover the log files still on disk. Keep about 30 days of
-logs if you want 30-day lists.
+logs if you want 30-day lists. If you need day-by-day numbers for single pages or links (a URL
+shortener's clicks, say), set `parserOptions.pathDaily: true` for that site; see
+[caddy.md](caddy.md#per-site-options-parseroptions).
 
 ### 3. Configure
 

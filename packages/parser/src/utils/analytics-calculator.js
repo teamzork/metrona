@@ -184,6 +184,45 @@ class AnalyticsCalculator {
   }
 
   /**
+   * Pageviews and unique visitors per path per UTC day: the series behind `parserOptions.pathDaily`.
+   * Paths are counted as top pages count them (same pageview and excluded-path rules), so a path's
+   * row for a day matches what top pages would show for that day alone.
+   * @param {number} [maxPaths=100] - Most paths kept per day, the most viewed first
+   * @returns {{maxPaths: number, days: Array<{date: string, pageviews: number, totalPaths: number,
+   *   paths: Array<{path: string, pageviews: number, uniqueVisitors: number}>}>}} `pageviews` and
+   *   `totalPaths` count every path of the day, including those past the cap
+   */
+  generateDailyByPath(maxPaths = 100) {
+    const days = new Map(); // YYYY-MM-DD -> Map(path -> { pageviews, visitors: Set })
+    for (const entry of this.processedEntries) {
+      if (!this.contentRanker.isPageview(entry) || !this.contentRanker.shouldIncludePath(entry.path)) continue;
+      const time = new Date(entry.timestamp);
+      if (Number.isNaN(time.getTime())) continue;
+      const date = time.toISOString().slice(0, 10);
+      if (!days.has(date)) days.set(date, new Map());
+      const paths = days.get(date);
+      if (!paths.has(entry.path)) paths.set(entry.path, { pageviews: 0, visitors: new Set() });
+      const stats = paths.get(entry.path);
+      stats.pageviews++;
+      stats.visitors.add(this.visitorHasher.generateHash(entry.ip, entry.userAgent));
+    }
+
+    return {
+      maxPaths,
+      days: Array.from(days.keys()).sort().map((date) => {
+        const rows = Array.from(days.get(date), ([path, s]) => ({ path, pageviews: s.pageviews, uniqueVisitors: s.visitors.size }))
+          .sort((a, b) => b.pageviews - a.pageviews || b.uniqueVisitors - a.uniqueVisitors || a.path.localeCompare(b.path));
+        return {
+          date,
+          pageviews: rows.reduce((sum, r) => sum + r.pageviews, 0),
+          totalPaths: rows.length,
+          paths: rows.slice(0, maxPaths),
+        };
+      }),
+    };
+  }
+
+  /**
    * Generate top content analytics data
    * @param {number} [limit=10] - Maximum number of top pages to return
    * @returns {Object} Top content data with pageview counts and unique visitor estimates

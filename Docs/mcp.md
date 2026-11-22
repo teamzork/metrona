@@ -39,7 +39,7 @@ Where the server looks for the numbers: `--data-dir`, else `METRONA_DATA_DIR`, e
 | --- | --- |
 | `list_sites` | Every site: id, domain, pageviews and visitors over the logged period, last update |
 | `get_top` | A site's top pages, or the domains that sent it the most visits |
-| `get_daily_trend` | Pageviews and visitors per UTC day, optionally between two dates |
+| `get_daily_trend` | Pageviews and visitors per UTC day, optionally between two dates, for the whole site or one `path` |
 
 All three are read-only: nothing an agent does here changes Metrona or your sites.
 
@@ -49,6 +49,10 @@ Top pages and referrers count the access log files still on the server, often th
 The daily trend keeps every day Metrona has seen, long after the log files are rotated away, so it
 is the one to use for anything over time. The server tells agents this itself, so they can say
 when a question goes beyond what the numbers hold.
+
+`get_daily_trend` with `path` (e.g. `"/about"`) answers for one page or link, from the days a site
+has kept since `parserOptions.pathDaily` was turned on for it ([caddy.md](caddy.md#per-site-options-parseroptions));
+for other sites it says how to turn it on.
 
 ## Without the metrona command
 

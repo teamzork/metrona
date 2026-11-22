@@ -14,6 +14,9 @@ const { writeDashboardFile, toDashboardSchema } = require('../../parser/src/util
 const { AnalyticsCalculator } = require('../../parser/src/utils/analytics-calculator');
 const { YamlDatasetWriter } = require('../../parser/src/utils/yaml-writer');
 
+/** Paths kept per day when a site turns on `parserOptions.pathDaily` without `pathDailyMaxPaths`. */
+const DEFAULT_PATH_DAILY_MAX_PATHS = 100;
+
 /**
  * Job executor that handles analytics processing tasks
  */
@@ -177,6 +180,12 @@ class JobExecutor {
               siteConfig.parserOptions?.referrerLimit || 10
             )
           };
+          // Opt-in: per-path daily counts, kept in the dataset after the logs are rotated away
+          if (siteConfig.parserOptions?.pathDaily) {
+            analytics.timeSeries.dailyByPath = calculator.generateDailyByPath(
+              siteConfig.parserOptions.pathDailyMaxPaths || DEFAULT_PATH_DAILY_MAX_PATHS
+            );
+          }
         } catch (analyticsError) {
           throw new Error(`Failed to generate analytics for ${siteId}: ${analyticsError.message}`);
         }

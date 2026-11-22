@@ -73,7 +73,33 @@ function toDashboardSchema(dataset) {
   if (series.hourly?.buckets?.length) {
     out.time_series.hourly = series.hourly.buckets.map((b) => ({ date: b.timestamp, pageviews: b.pageviews || 0, unique_visitors: b.uniqueVisitors || 0 }));
   }
+  if (series.dailyByPath) {
+    out.time_series.daily_by_path = dailyByPath(series.dailyByPath);
+  }
   return out;
+}
+
+/**
+ * The per-path daily series, keyed by path for readers that chart one path (a link, a page):
+ * `{ "/tl": [{ date, pageviews, unique_visitors }, ...] }`, days oldest first, paths most viewed
+ * first. A day is missing for a path when it had no pageviews or fell outside that day's cap
+ * (`parserOptions.pathDailyMaxPaths`).
+ * @param {Object} stored - `timeSeries.dailyByPath` from the dataset
+ * @returns {Object<string, Array<{date: string, pageviews: number, unique_visitors: number}>>}
+ */
+function dailyByPath(stored) {
+  const byPath = new Map();
+  const days = [...(stored.days || [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  for (const day of days) {
+    for (const p of day.paths || []) {
+      if (!byPath.has(p.path)) byPath.set(p.path, { total: 0, rows: [] });
+      const entry = byPath.get(p.path);
+      entry.total += p.pageviews || 0;
+      entry.rows.push({ date: day.date, pageviews: p.pageviews || 0, unique_visitors: p.uniqueVisitors || 0 });
+    }
+  }
+  const ordered = [...byPath].sort(([pa, a], [pb, b]) => b.total - a.total || pa.localeCompare(pb));
+  return Object.fromEntries(ordered.map(([p, { rows }]) => [p, rows]));
 }
 
 /**

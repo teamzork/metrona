@@ -19,6 +19,9 @@ sites:
       collapsePrefixes: ["/r/"]         # private tokenised links: counted as /r/:token
       topContentLimit: 20
       referrerLimit: 10
+      # pathDaily: true                 # also keep pageviews per path per UTC day (off by default),
+      #                                 # exported as time_series.daily_by_path
+      # pathDailyMaxPaths: 100          # most viewed paths kept per day
 
   - siteId: studio
     siteName: Studio

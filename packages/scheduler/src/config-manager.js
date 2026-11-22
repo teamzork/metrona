@@ -573,6 +573,16 @@ class ConfigurationManager {
         throw new Error('referrerLimit must be a positive integer');
       }
     }
+
+    if (parserOptions.pathDaily !== undefined && typeof parserOptions.pathDaily !== 'boolean') {
+      throw new Error('pathDaily must be true or false');
+    }
+
+    if (parserOptions.pathDailyMaxPaths !== undefined) {
+      if (!Number.isInteger(parserOptions.pathDailyMaxPaths) || parserOptions.pathDailyMaxPaths < 1 || parserOptions.pathDailyMaxPaths > 10000) {
+        throw new Error('pathDailyMaxPaths must be an integer from 1 to 10000');
+      }
+    }
     
     if (parserOptions.contentRanking) {
       if (typeof parserOptions.contentRanking !== 'object') {
