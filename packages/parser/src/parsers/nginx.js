@@ -125,11 +125,12 @@ class NginxLogParser extends BaseParser {
    * @param {string} line - Raw log line
    * @returns {LogEntry|null} Parsed log entry or null if invalid
    */
-  parseLine(line) {
-    if (!line || line.trim() === '') {
+  parseLine(raw) {
+    if (!raw || raw.trim() === '') {
       return null;
     }
 
+    const { line, repeat } = BaseParser.unwrapRepeated(raw);
     const match = line.match(this.regex);
     if (!match) {
       // Log parsing error but don't throw - skip invalid lines
@@ -160,8 +161,7 @@ class NginxLogParser extends BaseParser {
       // Parse request to get method and path
       const { method, path } = this.parseRequest(requestStr);
 
-      // Create LogEntry instance
-      return new LogEntry({
+      const entry = new LogEntry({
         timestamp,
         ip,
         method,
@@ -172,6 +172,8 @@ class NginxLogParser extends BaseParser {
         userAgent,
         responseTime
       });
+      if (repeat > 1) entry.repeat = repeat;
+      return entry;
 
     } catch (error) {
       if (process.env.NODE_ENV !== 'test') {
@@ -196,7 +198,7 @@ class NginxLogParser extends BaseParser {
       }
     }
 
-    return entries;
+    return BaseParser.expandRepeats(entries);
   }
 
   /**

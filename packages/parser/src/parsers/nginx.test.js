@@ -93,6 +93,27 @@ describe('NginxLogParser', () => {
     });
   });
 
+  describe('lines rsyslog folded', () => {
+    const line = '167.88.167.195 - - [14/Nov/2026:04:40:06 +0000] "GET / HTTP/2.0" 200 3779 "-" "Mozilla/5.0 [en]"';
+
+    it('reads the line inside "message repeated N times: [...]" and keeps the count', () => {
+      const parser = new NginxLogParser('test.log');
+      const entry = parser.parseLine(`message repeated 3 times: [${line}]`);
+      expect(entry).toMatchObject({ ip: '167.88.167.195', path: '/', status: 200, userAgent: 'Mozilla/5.0 [en]', repeat: 3 });
+      expect(parser.parseLine(line).repeat).toBeUndefined();
+    });
+
+    it('parseLines returns the entry as many times as it happened', () => {
+      const parser = new NginxLogParser('test.log');
+      const entries = parser.parseLines([line, `message repeated 2 times: [${line}]`]);
+      expect(entries).toHaveLength(3);
+    });
+
+    it('still skips a folded line it cannot read', () => {
+      expect(new NginxLogParser('test.log').parseLine('message repeated 2 times: [not a log line]')).toBeNull();
+    });
+  });
+
   describe('validateFormat', () => {
     it('should validate combined format', () => {
       const parser = new NginxLogParser('test.log', 0, 'combined');

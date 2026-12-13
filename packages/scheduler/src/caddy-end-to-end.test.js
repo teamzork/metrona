@@ -96,6 +96,28 @@ describe('Caddy end to end', () => {
     expect(data.summary.total_pageviews).toBe(4);
   });
 
+  test('counts a line rsyslog folded ("message repeated N times") as often as it happened', async () => {
+    const logPath = path.join(dir, 'dimka.log');
+    const line = (ip, uri) => `${ip} - - [06/Oct/2026:15:00:00 +0000] "GET ${uri} HTTP/1.1" 200 512 "-" "${BROWSER}"`;
+    await fs.writeFile(logPath, [
+      line('203.0.113.7', '/'),
+      `message repeated 3 times: [${line('203.0.113.7', '/')}]`,
+      line('198.51.100.1', '/blog'),
+    ].join('\n') + '\n');
+
+    const dashboardDataDir = path.join(dir, 'dashboard');
+    await fs.mkdir(path.join(dir, 'datasets'));
+    const executor = new JobExecutor({ outputDir: path.join(dir, 'datasets'), dashboardDataDir, salt: 'test-salt' });
+    const site = { siteId: 'dimka', siteName: 'dimka.com', domain: 'dimka.com', logPath, format: 'nginx' };
+    const result = await executor.createSiteProcessingJob(site)();
+    expect(result.success).toBe(true);
+
+    const view = yaml.load(await fs.readFile(path.join(dashboardDataDir, 'dimka.yaml'), 'utf8'));
+    expect(view.summary.total_pageviews).toBe(5);
+    expect(view.summary.unique_visitors).toBe(2);
+    expect(view.top_pages.find((p) => p.path === '/').pageviews).toBe(4);
+  });
+
   test('reads an nginx log whose rolled files are dated, with rotationNaming: caddy', async () => {
     const logPath = path.join(dir, 'dimka.log');
     const line = (day, ip, uri) => `${ip} - - [${day}/Oct/2026:15:00:00 +0000] "GET ${uri} HTTP/1.1" 200 512 "-" "${BROWSER}"`;

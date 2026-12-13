@@ -20,6 +20,22 @@ class BaseParser {
   }
 
   /**
+   * rsyslog sends identical lines in a row as one, "message repeated 3 times: [<line>]", when
+   * $RepeatedMsgReduction is on (Debian and Ubuntu's default).
+   * @param {string} line
+   * @returns {{ line: string, repeat: number }} The line inside, and how many times it happened
+   */
+  static unwrapRepeated(line) {
+    const m = /^message repeated (\d+) times: \[(.*)\]\s*$/.exec(line);
+    return m ? { line: m[2], repeat: Math.max(1, parseInt(m[1], 10)) } : { line, repeat: 1 };
+  }
+
+  /** Each entry as many times as it happened (see unwrapRepeated). */
+  static expandRepeats(entries) {
+    return entries.flatMap((e) => (e && e.repeat > 1 ? Array(e.repeat).fill(e) : [e]));
+  }
+
+  /**
    * Parse a single log line into a LogEntry object
    * @param {string} line - Raw log line
    * @returns {import('@metrona/shared').LogEntry|null} Parsed log entry or null if invalid

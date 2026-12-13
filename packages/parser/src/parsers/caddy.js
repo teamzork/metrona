@@ -64,8 +64,9 @@ class CaddyLogParser extends BaseParser {
    * @param {string} line - One JSON log line
    * @returns {LogEntry|null} The entry, or null for blank, malformed, or non-access lines
    */
-  parseLine(line) {
-    if (!line || line.trim() === '') return null;
+  parseLine(raw) {
+    if (!raw || raw.trim() === '') return null;
+    const { line, repeat } = BaseParser.unwrapRepeated(raw);
     let record;
     try {
       record = JSON.parse(line);
@@ -100,6 +101,7 @@ class CaddyLogParser extends BaseParser {
       header(headers, 'Rsc') || header(headers, 'Next-Router-Prefetch') || header(headers, 'Next-Action') ||
       /prefetch|prerender/i.test(header(headers, 'Sec-Purpose') || header(headers, 'Purpose'))
     );
+    if (repeat > 1) entry.repeat = repeat;
     return entry;
   }
 
@@ -125,7 +127,7 @@ class CaddyLogParser extends BaseParser {
   }
 
   parseLines(lines) {
-    return lines.map((l) => this.parseLine(l)).filter(Boolean);
+    return BaseParser.expandRepeats(lines.map((l) => this.parseLine(l)).filter(Boolean));
   }
 
   static getSupportedFormats() {

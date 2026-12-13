@@ -9,6 +9,7 @@ const { LogFileReader } = require('../../parser/src/utils/log-file-reader');
 const yaml = require('js-yaml');
 const { NginxLogParser } = require('../../parser/src/parsers/nginx');
 const { CaddyLogParser } = require('../../parser/src/parsers/caddy');
+const BaseParser = require('../../parser/src/parsers/base');
 const { isLikelyBot } = require('../../parser/src/utils/bot-filter');
 const { writeDashboardFile, toDashboardSchema } = require('../../parser/src/utils/dashboard-export');
 const { AnalyticsCalculator } = require('../../parser/src/utils/analytics-calculator');
@@ -137,8 +138,9 @@ class JobExecutor {
             context.batchSize || 1000
           )) {
             if (batch.length > 0) {
-              // Filter out failed parsing results; only pageviews by people reach the calculator
-              const validEntries = batch.filter(entry => entry !== null);
+              // Filter out failed parsing results; only pageviews by people reach the calculator.
+              // A line rsyslog folded ("message repeated 3 times: [...]") counts as often as it happened.
+              const validEntries = BaseParser.expandRepeats(batch.filter(entry => entry !== null));
               const pageviews = validEntries.filter(entry => parser.isPageview(entry) && !isLikelyBot(entry.userAgent));
               
               if (pageviews.length > 0) {

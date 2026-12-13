@@ -58,6 +58,12 @@ describe('CaddyLogParser', () => {
     expect(entry.ip).toBe('198.51.100.4');
   });
 
+  test('reads a line rsyslog folded, and counts it as often as it happened', () => {
+    const parser = new CaddyLogParser('x.log');
+    expect(parser.parseLine(`message repeated 2 times: [${line()}]`)).toMatchObject({ path: '/start', repeat: 2 });
+    expect(parser.parseLines([line(), `message repeated 2 times: [${line()}]`])).toHaveLength(3);
+  });
+
   test('skips blank, malformed, and non-access lines', () => {
     expect(parser.parseLine('')).toBeNull();
     expect(parser.parseLine('not json')).toBeNull();
