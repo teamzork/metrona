@@ -70,6 +70,34 @@ function toDashboardSchema(dataset) {
       daily: (series.daily?.buckets || []).map((b) => ({ date: bucketDate(b.timestamp), pageviews: b.pageviews || 0, unique_visitors: b.uniqueVisitors || 0 })),
     },
   };
+  const audience = dataset.audience;
+  if (audience) {
+    const v = audience.visits || {};
+    Object.assign(out.summary, {
+      visits: v.total || 0,
+      bounce_rate: v.bounceRate || 0,
+      views_per_visit: v.viewsPerVisit || 0,
+      avg_visit_duration_seconds: v.avgDurationSeconds || 0,
+    });
+    const pagesOf = (rows) => (rows || []).map((p) => ({ path: p.path, visits: p.visits || 0, percentage: p.percentage || 0 }));
+    const named = (rows) => (rows || []).map((r) => ({ name: r.name, visitors: r.visitors || 0, percentage: r.percentage || 0 }));
+    out.entry_pages = pagesOf(audience.entryPages);
+    out.exit_pages = pagesOf(audience.exitPages);
+    out.technology = {
+      browsers: named(audience.technology?.browsers),
+      operating_systems: named(audience.technology?.operatingSystems),
+      devices: named(audience.technology?.devices),
+    };
+    if (audience.geography) {
+      const g = audience.geography;
+      out.geography = {
+        located_visitors: g.locatedVisitors || 0,
+        countries: (g.countries || []).map((c) => ({ code: c.code, name: c.name, visitors: c.visitors || 0, percentage: c.percentage || 0 })),
+        regions: (g.regions || []).map((r) => ({ country_code: r.countryCode, name: r.name, visitors: r.visitors || 0, percentage: r.percentage || 0 })),
+        cities: (g.cities || []).map((c) => ({ country_code: c.countryCode, region: c.region, name: c.name, visitors: c.visitors || 0, percentage: c.percentage || 0 })),
+      };
+    }
+  }
   if (series.hourly?.buckets?.length) {
     out.time_series.hourly = series.hourly.buckets.map((b) => ({ date: b.timestamp, pageviews: b.pageviews || 0, unique_visitors: b.uniqueVisitors || 0 }));
   }

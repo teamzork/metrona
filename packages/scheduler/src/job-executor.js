@@ -177,6 +177,9 @@ class JobExecutor {
             ),
             referrers: calculator.generateReferrerData(
               siteConfig.parserOptions?.referrerLimit || 10
+            ),
+            audience: calculator.generateAudienceData(
+              siteConfig.parserOptions?.topContentLimit || 20
             )
           };
         } catch (analyticsError) {
