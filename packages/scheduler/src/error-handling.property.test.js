@@ -337,7 +337,7 @@ describe('Property 33: Error Isolation and Logging', () => {
             
             // Create log file if pre-flight should succeed
             if (!config.shouldFailPreFlight) {
-              await fs.writeFile(logPath, '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0"\n');
+              await fs.writeFile(logPath, '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"\n');
             }
             
             uniqueSiteConfigs.push({
@@ -419,7 +419,7 @@ describe('Property 33: Error Isolation and Logging', () => {
     await fc.assert(fc.asyncProperty(
       fc.record({
         validLogLines: fc.array(fc.constant(
-          '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0"'
+          '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"'
         ), { minLength: 1, maxLength: 10 }),
         invalidLogLines: fc.array(fc.oneof(
           fc.constant('invalid log line'),
@@ -450,7 +450,9 @@ describe('Property 33: Error Isolation and Logging', () => {
           siteId: 'mixed-log-site',
           siteName: 'Mixed Log Site',
           domain: 'example.com',
-          logPath
+          logPath,
+          // Identical lines in one second would read as a crawler; this test is about bad lines
+          parserOptions: { botFilter: false }
         };
         
         try {

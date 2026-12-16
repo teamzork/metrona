@@ -10,7 +10,8 @@ const yaml = require('js-yaml');
 const { NginxLogParser } = require('../../parser/src/parsers/nginx');
 const { CaddyLogParser } = require('../../parser/src/parsers/caddy');
 const BaseParser = require('../../parser/src/parsers/base');
-const { isLikelyBot } = require('../../parser/src/utils/bot-filter');
+const { isLikelyBot, dropAutomatedVisitors, dropHostingNetworks } = require('../../parser/src/utils/bot-filter');
+const { NetworkLookup } = require('../../parser/src/utils/geo');
 const { writeDashboardFile, toDashboardSchema } = require('../../parser/src/utils/dashboard-export');
 const { AnalyticsCalculator } = require('../../parser/src/utils/analytics-calculator');
 const { YamlDatasetWriter } = require('../../parser/src/utils/yaml-writer');
@@ -130,6 +131,8 @@ class JobExecutor {
         let totalEntriesProcessed = 0;
         let currentPosition = lastPosition;
         let processingErrors = [];
+        // Collected whole, so visitors that behave like crawlers can be dropped before counting
+        const pageviews = [];
         
         // Process log entries in batches with error isolation (Requirement 10.4)
         try {
@@ -141,10 +144,8 @@ class JobExecutor {
               // Filter out failed parsing results; only pageviews by people reach the calculator.
               // A line rsyslog folded ("message repeated 3 times: [...]") counts as often as it happened.
               const validEntries = BaseParser.expandRepeats(batch.filter(entry => entry !== null));
-              const pageviews = validEntries.filter(entry => parser.isPageview(entry) && !isLikelyBot(entry.userAgent));
-              
-              if (pageviews.length > 0) {
-                calculator.processBatch(pageviews);
+              for (const entry of validEntries) {
+                if (parser.isPageview(entry) && !isLikelyBot(entry.userAgent)) pageviews.push(entry);
               }
               totalEntriesProcessed += validEntries.length;
             }
@@ -162,6 +163,19 @@ class JobExecutor {
           }
         }
         
+        // Clients that claim to be a browser but read like a crawler (bot-filter.js); parserOptions.botFilter
+        // tunes the limits, or `false` turns this off
+        const botFilter = siteConfig.parserOptions?.botFilter;
+        const counted = botFilter === false ? { kept: pageviews, dropped: 0, droppedVisitorDays: 0 } : dropAutomatedVisitors(pageviews, botFilter || {});
+        // With METRONA_ASN_DB, cloud and hosting networks too (botFilter.hostingNetworks: false keeps them)
+        const hosted = botFilter === false || botFilter?.hostingNetworks === false
+          ? { kept: counted.kept, dropped: 0 }
+          : dropHostingNetworks(counted.kept, new NetworkLookup());
+        if (hosted.kept.length > 0) calculator.processBatch(hosted.kept);
+        if (counted.dropped > 0 || hosted.dropped > 0) {
+          console.log(`[INFO] ${new Date().toISOString()} ${siteId}: left out ${counted.dropped} pageviews from ${counted.droppedVisitorDays} crawler-like visitor-days and ${hosted.dropped} from hosting networks`);
+        }
+
         // Generate analytics data with error handling
         let analytics;
         try {

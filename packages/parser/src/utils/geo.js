@@ -11,7 +11,8 @@
 const fs = require('fs');
 const { Reader } = require('mmdb-lib');
 
-let cached = { path: undefined, reader: null };
+/** One reader per database file, reloaded when the file changes (the monthly refresh). */
+const readers = new Map();
 
 /** @returns {Reader|null} The reader for `dbPath`, or null when there is none or it cannot be read */
 function openReader(dbPath) {
@@ -22,16 +23,16 @@ function openReader(dbPath) {
   } catch {
     return null;
   }
-  const key = `${dbPath}@${mtime}`;
-  if (cached.path !== key) {
-    try {
-      cached = { path: key, reader: new Reader(fs.readFileSync(dbPath)) };
-    } catch (error) {
-      console.warn(`Metrona: cannot read GeoIP database ${dbPath}: ${error.message}`);
-      cached = { path: key, reader: null };
-    }
+  const cached = readers.get(dbPath);
+  if (cached && cached.mtime === mtime) return cached.reader;
+  let reader = null;
+  try {
+    reader = new Reader(fs.readFileSync(dbPath));
+  } catch (error) {
+    console.warn(`Metrona: cannot read ${dbPath}: ${error.message}`);
   }
-  return cached.reader;
+  readers.set(dbPath, { mtime, reader });
+  return reader;
 }
 
 class GeoLookup {
@@ -73,4 +74,35 @@ class GeoLookup {
   }
 }
 
-module.exports = { GeoLookup };
+/**
+ * The network (autonomous system) an address belongs to, from an ASN .mmdb (DB-IP ASN Lite or
+ * MaxMind GeoLite2 ASN) named by METRONA_ASN_DB. Used only to leave out cloud and hosting
+ * networks (bot-filter.js); the organisation is never stored.
+ */
+class NetworkLookup {
+  constructor(dbPath = process.env.METRONA_ASN_DB) {
+    this.reader = openReader(dbPath);
+    this.memo = new Map();
+  }
+
+  get available() {
+    return this.reader !== null;
+  }
+
+  /** @returns {string|null} The network's organisation, e.g. "Amazon.com, Inc." */
+  organisation(ip) {
+    if (!this.reader || !ip) return null;
+    if (this.memo.has(ip)) return this.memo.get(ip);
+    let org = null;
+    try {
+      const r = this.reader.get(ip);
+      org = (r && r.autonomous_system_organization) || null;
+    } catch {
+      org = null;
+    }
+    this.memo.set(ip, org);
+    return org;
+  }
+}
+
+module.exports = { GeoLookup, NetworkLookup, openReader };

@@ -23,9 +23,9 @@ describe('Scheduler Integration Tests', () => {
     
     // Create sample log file
     const sampleLogEntries = [
-      '192.168.1.1 - - [08/Jan/2026:10:00:00 +0000] "GET /home HTTP/1.1" 200 2048 "https://google.com/search" "Mozilla/5.0"',
-      '192.168.1.2 - - [08/Jan/2026:10:15:00 +0000] "GET /about HTTP/1.1" 200 1536 "-" "Mozilla/5.0"',
-      '192.168.1.1 - - [08/Jan/2026:11:00:00 +0000] "GET /contact HTTP/1.1" 200 1024 "https://facebook.com" "Mozilla/5.0"'
+      '192.168.1.1 - - [08/Jan/2026:10:00:00 +0000] "GET /home HTTP/1.1" 200 2048 "https://google.com/search" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"',
+      '192.168.1.2 - - [08/Jan/2026:10:15:00 +0000] "GET /about HTTP/1.1" 200 1536 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"',
+      '192.168.1.1 - - [08/Jan/2026:11:00:00 +0000] "GET /contact HTTP/1.1" 200 1024 "https://facebook.com" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"'
     ];
     
     await fs.writeFile(testLogFile, sampleLogEntries.join('\n') + '\n', 'utf8');

@@ -159,7 +159,7 @@ describe('TimeSeriesGrouper Property Tests', () => {
           fc.integer({ min: 0, max: 255 }),
           fc.integer({ min: 0, max: 255 })
         ).map(([a, b, c, d]) => `${a}.${b}.${c}.${d}`),
-        method: fc.constantFrom('GET', 'HEAD'),
+        method: fc.constant('GET'),
         path: fc.constantFrom('/home', '/about', '/contact', '/blog/post-1'),
         status: fc.constantFrom(200, 301, 302),
         bytes: fc.integer({ min: 100, max: 10000 }),

@@ -177,7 +177,7 @@ describe('Enhanced Error Handling and Logging', () => {
       });
       
       testLogFile = path.join(tempDir, 'test.log');
-      await fs.writeFile(testLogFile, '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0"\n');
+      await fs.writeFile(testLogFile, '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"\n');
     });
 
     test('accepts the domains the config accepts, one-letter labels included', () => {
@@ -216,7 +216,7 @@ describe('Enhanced Error Handling and Logging', () => {
       
       // Valid log line
       const validResult = executor.parseLineWithErrorHandling(
-        '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0"',
+        '127.0.0.1 - - [01/Jan/2024:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"',
         'test-site',
         processingErrors
       );

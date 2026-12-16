@@ -237,7 +237,8 @@ class TimeSeriesGrouper {
       return false;
     }
 
-    const validMethods = ['GET', 'HEAD'];
+    // GET only: browsers load pages with GET; HEAD comes from link checkers and monitors
+    const validMethods = ['GET'];
     if (!validMethods.includes(entry.method)) {
       return false;
     }
