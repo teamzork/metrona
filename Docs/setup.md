@@ -129,6 +129,26 @@ bcrypt support in the system's `crypt()`, which Ubuntu 22.04+ and Debian 12+ hav
 `npx metrona publish` writes the pages right away from the numbers already on disk. By hand: set
 `publish.dir` in `metrona.yaml`; `metrona scheduler` and `metrona run` pick it up.
 
+## Visits, devices and places
+
+Every run also works out, over the logs still on disk:
+
+- **Visits**: one visitor's pageviews with no gap over 30 minutes. From them come bounce rate
+  (visits of one pageview), views per visit, visit duration (first to last pageview: a log cannot
+  see time spent on the last page, so a one-page visit lasts 0 s), and entry and exit pages.
+- **Browsers, operating systems and devices** (desktop, mobile, tablet), from the user agent, one
+  count per visitor.
+- **Countries, regions and cities**, only if you give Metrona a GeoIP database: a MaxMind-format
+  `.mmdb` file such as [DB-IP Lite City](https://db-ip.com/db/download/ip-to-city-lite) (free,
+  CC BY 4.0 — credit DB-IP where you show the numbers) or MaxMind GeoLite2 City. Point
+  `METRONA_GEOIP_DB` at it in the scheduler's environment. Metrona never downloads it; refresh the
+  file monthly yourself and the next run picks it up. The file is read into memory (a city
+  database is ~130 MB; a country one ~8 MB and gives no regions or cities). Addresses are looked
+  up during the run and never written; only place names and visitor counts are kept.
+
+They appear in the dashboard file as `summary.visits`, `bounce_rate`, `views_per_visit`,
+`avg_visit_duration_seconds`, and `entry_pages`, `exit_pages`, `technology` and `geography`.
+
 ## With Docker
 
 The image `ghcr.io/teamzork/metrona` holds every command. `compose.example.yaml` in the repository

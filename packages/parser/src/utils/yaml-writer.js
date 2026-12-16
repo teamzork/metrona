@@ -202,7 +202,11 @@ class YamlDatasetWriter {
           percentage: ref.percentage,
           topPaths: ref.topPaths || []
         }))
-      }
+      },
+
+      // Visits, entry/exit pages, technology and geography over the logs on disk (audience.js);
+      // recomputed every run like topContent, so absent from datasets written before it existed
+      ...(analyticsData.audience ? { audience: analyticsData.audience } : {})
     };
   }
 

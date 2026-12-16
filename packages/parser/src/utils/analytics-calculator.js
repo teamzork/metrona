@@ -6,6 +6,7 @@
 const { TimeSeriesGrouper } = require('./time-series');
 const { ContentRanker } = require('./content-ranking');
 const { VisitorHasher } = require('./visitor-hash');
+const { calculateAudience } = require('./audience');
 
 /**
  * Analytics calculation engine that processes log entries and generates comprehensive analytics data
@@ -67,12 +68,13 @@ class AnalyticsCalculator {
       bytes: entry.bytes || 0
     };
 
-    // Store the entry for time-series analysis
-    this.processedEntries.push(normalizedEntry);
-
     // Calculate unique visitor hash
     const visitorHash = this.visitorHasher.generateHash(entry.ip, entry.userAgent);
     this.uniqueVisitors.add(visitorHash);
+    normalizedEntry.visitor = visitorHash;
+
+    // Store the entry for time-series analysis
+    this.processedEntries.push(normalizedEntry);
 
     // Count pageviews by path
     const currentCount = this.pageviews.get(entry.path) || 0;
@@ -232,6 +234,17 @@ class AnalyticsCalculator {
       topReferrers,
       directTraffic: this.processedEntries.length - totalReferrals
     };
+  }
+
+  /**
+   * Visits (bounce rate, duration, entry and exit pages) and who made them (browsers, systems,
+   * devices and, with a GeoIP database, places) — see audience.js
+   * @param {number} [limit=20] - Rows kept per list
+   * @param {Object} [options] - Passed to calculateAudience (e.g. a GeoLookup as `geo`)
+   * @returns {Object}
+   */
+  generateAudienceData(limit = 20, options = {}) {
+    return calculateAudience(this.processedEntries, { ...options, limit });
   }
 
   /**
