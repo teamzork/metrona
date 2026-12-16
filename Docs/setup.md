@@ -129,6 +129,27 @@ bcrypt support in the system's `crypt()`, which Ubuntu 22.04+ and Debian 12+ hav
 `npx metrona publish` writes the pages right away from the numbers already on disk. By hand: set
 `publish.dir` in `metrona.yaml`; `metrona scheduler` and `metrona run` pick it up.
 
+## What counts as a person
+
+A pageview is a GET for a page (not an asset) answered 2xx or 3xx. Metrona then leaves out:
+
+- **User agents that say they are not a person**: crawlers, link previews (WhatsApp, Facebook,
+  Telegram), monitors, scripts, and anything that does not start `Mozilla/5.0`.
+- **Browsers nobody runs any more**: Chrome before 100, Firefox before 90, iOS before 14,
+  "Chrome" with no rendering engine. Scrapers use these a lot.
+- **Visitors that read like crawlers**: a visitor (address + user agent) is dropped for a UTC day
+  when it made more than 50 pageviews that day, or 10 or more with a median gap under 2 s. Tune
+  per site with `parserOptions.botFilter: { maxDailyPageviews, fastMinPageviews, fastMedianGapMs }`,
+  or turn all of this off with `botFilter: false`.
+- **Cloud and hosting networks**, only if you give Metrona an ASN database: point `METRONA_ASN_DB`
+  at a MaxMind-format ASN `.mmdb` such as [DB-IP ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite)
+  (~10 MB, CC BY 4.0). Visitors from Amazon, Google, Alibaba, Tencent, OVH, Hetzner and the like
+  are left out. VPN hosts and the networks behind iCloud Private Relay (Cloudflare, Akamai) still
+  count. `botFilter: { hostingNetworks: false }` keeps them for one site.
+
+The scheduler logs how many pageviews each rule left out. What stays is not proof of a person:
+scrapers that send one request each through home connections look like people in a log.
+
 ## Visits, devices and places
 
 Every run also works out, over the logs still on disk:
