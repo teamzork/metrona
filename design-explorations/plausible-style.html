@@ -1,0 +1,801 @@
+<!--
+  Plausible-style dashboard — four directions
+  Source: asm docs/analytics-plan.md (Metrona, Tier 1 items 1–5); live dimka.com data via the Metrona MCP, 2026-11-04 14:00 UTC
+  Date: 2026-11-04
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plausible-style dashboard — four directions</title>
+  <style>
+    :root {
+      --brand-50: #ebf4fb;
+      --brand-100: #c9e2f5;
+      --brand-300: #7ab8e6;
+      --brand-500: #2b6cb0;
+      --brand-700: #1e4e8c;
+      --accent-50: #ebf4fb;
+      --accent-500: #4299e1;
+      --accent-700: #2b6cb0;
+      --ink: #1a202c;
+      --ink-soft: #4a5568;
+      --ink-mute: #718096;
+      --line: #e2e8f0;
+      --line-soft: #edf2f7;
+      --paper: #ffffff;
+      --bg: #f7fafc;
+      --shadow-sm: 0 1px 2px rgba(26, 32, 44, 0.04), 0 1px 1px rgba(26, 32, 44, 0.02);
+      --shadow-md: 0 4px 24px -8px rgba(26, 32, 44, 0.10), 0 2px 4px rgba(26, 32, 44, 0.03);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+    .page {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 72px 48px 160px;
+    }
+    .doc-header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 40px;
+      margin-bottom: 80px;
+    }
+    .doc-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brand-500);
+      background: var(--brand-50);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .doc-eyebrow::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--brand-500);
+    }
+    .doc-title {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 56px;
+      line-height: 1.05;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+    .doc-subtitle {
+      font-size: 19px;
+      color: var(--ink-soft);
+      max-width: 720px;
+      margin: 0 0 32px;
+      line-height: 1.45;
+    }
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--ink-mute);
+    }
+    .doc-meta > div { display: flex; gap: 6px; }
+    .doc-meta b {
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+    .variant {
+      margin-bottom: 96px;
+    }
+    .variant:last-child { margin-bottom: 0; }
+    .variant-head {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+    .variant-letter {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+    .variant-meta h2 {
+      margin: 4px 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .variant-tradeoff {
+      font-size: 15px;
+      color: var(--ink-soft);
+      margin: 0;
+      max-width: 760px;
+    }
+    .variant-tradeoff b {
+      color: var(--brand-500);
+      font-weight: 600;
+    }
+    .preview-frame {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      margin-left: 84px;
+      position: relative;
+    }
+    .preview-frame::before {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      box-shadow: 18px 0 0 #e2e8f0, 36px 0 0 #e2e8f0;
+      z-index: 2;
+    }
+    .preview-frame-bar {
+      background: #f7fafc;
+      border-bottom: 1px solid var(--line-soft);
+      padding: 14px 16px 14px 76px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      font-weight: 600;
+    }
+    .preview {
+      padding: 0;
+      min-height: 200px;
+    }
+    .variant-analysis {
+      margin: 24px 0 0 84px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px;
+    }
+    .analysis-block {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+    .analysis-block h4 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-500);
+    }
+    .analysis-block.is-risk h4 { color: #b8341f; }
+    .analysis-block.is-pick h4 { color: var(--accent-700); }
+    .analysis-block p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+    .decision {
+      margin-top: 120px;
+      padding: 40px 48px;
+      background: var(--ink);
+      color: white;
+      border-radius: 20px;
+    }
+    .decision h3 {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      margin: 0 0 8px;
+    }
+    .decision-sub {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 14px;
+      margin: 0 0 28px;
+    }
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .decision-cell b {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-100);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .decision-cell span {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.85);
+      line-height: 1.45;
+    }
+    @media (max-width: 900px) {
+      .page { padding: 40px 20px 80px; }
+      .doc-title { font-size: 36px; }
+      .variant-head { grid-template-columns: 48px 1fr; gap: 12px; }
+      .preview-frame { margin-left: 0; }
+      .variant-analysis { margin-left: 0; grid-template-columns: 1fr; }
+    }
+    :root { --up: #2f855a; --down: #c05621; --bar: #ebf4fb; --bar-2: #dbeaf7; --c1: #4299e1; --c2: #a0aec0; }
+    .fav { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 4px; overflow: hidden; background: var(--line-soft); }
+    .fav img { width: 100%; height: 100%; display: block; }
+    .fav b { font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+    .chart-host { position: relative; width: 100%; }
+    .chart-host svg { display: block; width: 100%; overflow: visible; }
+    .chart-host .ax { font-size: 11px; fill: var(--ink-mute); }
+    .ttip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; transition: opacity .08s; z-index: 3; }
+    .ttip b { font-size: 14px; }
+    .ttip .tp { color: #cbd5e0; }
+    .delta { font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .delta.up { color: var(--up); }
+    .delta.down { color: var(--down); }
+    .delta.flat { color: var(--ink-mute); }
+    .brow { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 14px; border-radius: 6px; }
+    .brow + .brow { margin-top: 3px; }
+    .brow .bar { position: absolute; inset: 0 auto 0 0; background: var(--bar); border-radius: 6px; z-index: 0; }
+    .brow > :not(.bar) { position: relative; z-index: 1; }
+    .brow .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+    .brow .v { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+    .brow .sh { width: 44px; text-align: right; color: var(--ink-mute); font-variant-numeric: tabular-nums; font-size: 13px; }
+    .brow.flag .lbl { color: var(--ink-mute); }
+    .chip-flag { font-size: 11px; font-weight: 600; color: #975a16; background: #fefcbf; border-radius: 999px; padding: 2px 8px; }
+    .colhead { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mute); padding: 0 10px 6px; }
+    .tabs { display: inline-flex; gap: 14px; }
+    .tabs button { all: unset; cursor: pointer; font-size: 13px; color: var(--ink-mute); padding: 2px 0; border-bottom: 2px solid transparent; }
+    .tabs button.on { color: var(--ink); font-weight: 600; border-color: var(--c1); }
+    .tabs button:focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+    .foot-note { font-size: 12px; color: var(--ink-mute); margin-top: 10px; }
+
+    .va { background: var(--bg); padding: 28px 32px 32px; }
+    .va-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 14px; }
+    .va-h h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+    .va-h span { font-size: 13px; color: var(--ink-mute); }
+    .va-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .va-card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .va-card-top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .va-card-top em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 600; color: var(--ink-mute); background: var(--line-soft); padding: 2px 7px; border-radius: 999px; }
+    .va-spark { margin: 12px 0 10px; height: 56px; }
+    .va-num { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+    .va-sub { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-mute); margin-top: 2px; }
+    .va-today { font-size: 12px; color: var(--ink-mute); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+    .va-site { margin-top: 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px 24px; }
+    .va-site-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .va-site-h b { font-size: 19px; }
+    .va-pill { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--line-soft); border-radius: 8px; padding: 5px 10px; }
+    .va-upd { margin-left: auto; font-size: 12px; color: var(--ink-mute); }
+    .va-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+    .va-stat { all: unset; cursor: pointer; padding: 6px 4px 14px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+    .va-stat.on { border-color: var(--c1); }
+    .va-stat.static { cursor: default; }
+    .va-stat:focus-visible { outline: 2px solid var(--c1); }
+    .va-stat .l { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mute); }
+    .va-stat.on .l { color: var(--accent-700); }
+    .va-stat .n { font-size: 26px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -.01em; }
+    .va-stat .s { font-size: 12px; color: var(--ink-mute); }
+    .va-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+    .va-two .va-card { padding: 16px 14px 14px; }
+    .va-card-h { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 12px; }
+    .va-card-h h4 { margin: 0; font-size: 15px; }
+
+    .vb { background: #edf2f7; padding: 32px 24px; display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+    .vb-phone { width: 380px; max-width: 100%; background: var(--paper); border-radius: 28px; border: 1px solid var(--line); box-shadow: var(--shadow-md); overflow: hidden; }
+    .vb-cap { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 10px; }
+    .vb-top { padding: 22px 20px 10px; }
+    .vb-top h3 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+    .vb-top p { margin: 2px 0 0; font-size: 13px; color: var(--ink-mute); }
+    .vb-row { display: grid; grid-template-columns: 24px 1fr 72px 54px; gap: 10px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line-soft); min-height: 44px; }
+    .vb-row .d { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vb-row .d small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-mute); }
+    .vb-row .delta { text-align: right; }
+    .vb-back { font-size: 14px; color: var(--accent-700); font-weight: 600; padding: 16px 20px 0; }
+    .vb-big { padding: 8px 20px 0; }
+    .vb-big .dom { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+    .vb-big .n { font-size: clamp(36px, 10vw, 44px); font-weight: 750; letter-spacing: -.02em; margin-top: 10px; line-height: 1.05; }
+    .vb-big .s { font-size: 13px; color: var(--ink-mute); display: flex; gap: 8px; align-items: baseline; }
+    .vb-seg { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 20px 6px; background: var(--line-soft); border-radius: 10px; padding: 3px; }
+    .vb-seg button { all: unset; cursor: pointer; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 9px 4px; border-radius: 8px; min-height: 20px; }
+    .vb-seg button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .vb-chart { padding: 8px 14px 0 6px; }
+    .vb-sec { border-top: 8px solid var(--line-soft); padding: 16px 12px 14px; }
+    .vb-sec-h { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 10px; }
+    .vb-sec-h h4 { margin: 0; font-size: 16px; }
+    .vb-more { all: unset; cursor: pointer; display: block; text-align: center; font-size: 14px; font-weight: 600; color: var(--accent-700); padding: 12px 0 2px; width: 100%; }
+
+    .vc { background: var(--paper); padding: 28px 32px 32px; }
+    .vc-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); margin: 0 0 12px; }
+    .vc-movers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .vc-mover { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .vc-mover .big { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1; }
+    .vc-mover .dom { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 10px; }
+    .vc-mover .dom em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--ink-mute); background: var(--line-soft); padding: 2px 7px; border-radius: 999px; }
+    .vc-mover .vs { font-size: 13px; color: var(--ink-mute); margin-top: 4px; }
+    .vc-mover .sp { height: 40px; margin-top: 12px; }
+    .vc-site { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 28px; }
+    .vc-head { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 17px; }
+    .vc-sentence { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; margin: 14px 0 6px; max-width: 760px; }
+    .vc-sentence .down { color: var(--down); }
+    .vc-sentence .up { color: var(--up); }
+    .vc-caveat { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: #975a16; background: #fffbea; border: 1px solid #f6e05e; border-radius: 8px; padding: 6px 10px; }
+    .vc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 18px; }
+    .vc-tile { all: unset; cursor: pointer; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .vc-tile.on { border-color: var(--c1); box-shadow: 0 0 0 1px var(--c1); }
+    .vc-tile:focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+    .vc-tile .l { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+    .vc-tile .pair { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }
+    .vc-tile .now { font-size: 24px; font-weight: 700; }
+    .vc-tile .was { font-size: 15px; color: var(--ink-mute); text-decoration: line-through; text-decoration-color: var(--c2); }
+    .vc-legend { display: flex; gap: 18px; font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+    .vc-legend i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 3px solid var(--c1); }
+    .vc-legend i.p { border-top: 3px solid var(--c2); }
+    .vc-legend i.t { border-top: 3px dashed var(--c1); }
+    .vc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; }
+    .vc-two h4 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+
+    .vd { background: var(--bg); display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 620px; }
+    .vd-rail { background: var(--paper); border-right: 1px solid var(--line); padding: 20px 14px; }
+    .vd-rail h5 { margin: 0 0 8px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); }
+    .vd-rail h5 + * { margin-bottom: 22px; }
+    .vd-site { display: grid; grid-template-columns: 18px 1fr 54px; gap: 8px; align-items: center; padding: 9px 8px; border-radius: 8px; font-size: 14px; min-height: 28px; }
+    .vd-site.on { background: var(--bar); font-weight: 600; }
+    .vd-site span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vd-met { all: unset; cursor: pointer; display: block; width: 100%; box-sizing: border-box; padding: 10px 10px; border-radius: 8px; border-left: 3px solid transparent; }
+    .vd-met + .vd-met { margin-top: 4px; }
+    .vd-met.on { background: var(--bar); border-left-color: var(--c1); }
+    .vd-met:focus-visible { outline: 2px solid var(--c1); }
+    .vd-met .l { font-size: 12px; color: var(--ink-mute); }
+    .vd-met .row { display: flex; justify-content: space-between; align-items: baseline; }
+    .vd-met .n { font-size: 20px; font-weight: 700; }
+    .vd-note { font-size: 12px; color: var(--ink-mute); padding: 0 6px; line-height: 1.5; }
+    .vd-main { padding: 22px 26px 26px; min-width: 0; }
+    .vd-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+    .vd-title b { font-size: 20px; }
+    .vd-title span { color: var(--ink-mute); font-size: 14px; }
+    .vd-panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 14px; }
+    .vd-panel + .vd-panel { margin-top: 16px; }
+    .vd-bh { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 12px; }
+    .vd-bh h4 { margin: 0; font-size: 15px; }
+
+    @media (max-width: 900px) {
+      .va { padding: 20px 16px; }
+      .va-grid, .va-two, .vc-movers, .vc-tiles, .vc-two { grid-template-columns: 1fr; }
+      .va-stats { grid-template-columns: repeat(2, 1fr); }
+      .vc { padding: 20px 16px; }
+      .vd { grid-template-columns: 1fr; }
+      .vd-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+
+    <header class="doc-header">
+      <div class="doc-eyebrow">Design exploration</div>
+      <h1 class="doc-title">Plausible-style dashboard — four directions</h1>
+      <p class="doc-subtitle">The sites grid and one site's page, borrowing Plausible's favicon cards, clickable number strip, comparison chart, bar-backed lists and Channels / Sources tabs. Drawn on live dimka.com data (Nov 4, 14:00 UTC) plus the two demo sites.</p>
+      <div class="doc-meta">
+        <div><b>Spec</b> asm docs/analytics-plan.md · Tier 1 items 1–5</div>
+        <div><b>Data</b> Metrona MCP · dimka.com, 11 daily rows</div>
+        <div><b>Generated</b> 2026-11-04</div>
+        <div><b>Variants</b> 4</div>
+      </div>
+    </header>
+
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">A</div>
+        <div class="variant-meta">
+          <h2>Plausible, faithfully</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> instant familiarity: anyone who has used Plausible knows where everything is. <b>·  Tradeoff</b> no point of view; a young site with few days looks empty in a layout built for months of data.</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant A · sites grid + site page · desktop</div>
+        <div class="preview">
+          <div class="va">
+            <div class="va-h"><h3>Sites</h3><span>Sorted by visitors yesterday</span></div>
+            <div class="va-grid" id="va-sites"></div>
+
+            <div class="va-site">
+              <div class="va-site-h">
+                <span data-fav="dimka.com" data-size="22"></span><b>dimka.com</b>
+                <span class="va-pill">Last 7 days · Oct 28 – Nov 3</span>
+                <span class="va-upd">Updated today, 14:00 UTC</span>
+              </div>
+              <div class="va-stats" id="va-stats"></div>
+              <div class="chart-host" id="va-chart"></div>
+              <div class="va-two">
+                <div class="va-card">
+                  <div class="va-card-h"><h4>Top sources</h4>
+                    <div class="tabs"><button data-group="va-src" data-tab="ch" class="on">Channels</button><button data-group="va-src" data-tab="src">Sources</button></div>
+                  </div>
+                  <div data-pgroup="va-src" data-panel="ch"><div class="colhead"><span>Channel</span><span>Visits</span></div><div data-list="channels"></div></div>
+                  <div data-pgroup="va-src" data-panel="src" hidden><div class="colhead"><span>Source</span><span>Visits</span></div><div data-list="sources" data-limit="8"></div></div>
+                  <div class="foot-note">Over all 11 days of logs (Oct 25 – Nov 4)</div>
+                </div>
+                <div class="va-card">
+                  <div class="va-card-h"><h4>Top pages</h4><div class="tabs"><button class="on">Top pages</button></div></div>
+                  <div class="colhead"><span>Page</span><span>Pageviews</span></div>
+                  <div data-list="pages" data-limit="8"></div>
+                  <div class="foot-note">Over all 11 days of logs (Oct 25 – Nov 4)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>The number strip and chart are one control: click a number, the chart follows. Bars behind rows make the long tail obvious at a glance — "/" is 10× the next page.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>The period pill says "last 7 days" but the lists below can't follow it — they're for all 11 days. Two different time spans on one screen, held together only by footnotes.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>You want Plausible users (and artists coming from it) to feel at home, and you plan to add per-day pages and referrers soon so the footnotes go away.</p></div>
+      </div>
+    </section>
+
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">B</div>
+        <div class="variant-meta">
+          <h2>Phone first</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> checking stats on a phone and scanning many sites quickly: one row per site, one big number per screen. <b>·  Tradeoff</b> on a desktop it's a narrow column with lots of empty space, and only one metric is visible at a time.</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant B · two phone screens</div>
+        <div class="preview">
+          <div class="vb">
+            <div>
+              <div class="vb-cap">Sites</div>
+              <div class="vb-phone">
+                <div class="vb-top"><h3>Sites</h3><p>Visitors yesterday, vs the day before</p></div>
+                <div id="vb-sites"></div>
+              </div>
+            </div>
+            <div>
+              <div class="vb-cap">dimka.com</div>
+              <div class="vb-phone">
+                <div class="vb-back">← Sites</div>
+                <div class="vb-big">
+                  <div class="dom"><span data-fav="dimka.com" data-size="20"></span>dimka.com</div>
+                  <div class="n" id="vb-n"></div>
+                  <div class="s"><span id="vb-l"></span><span id="vb-d"></span></div>
+                </div>
+                <div class="vb-seg" id="vb-seg"></div>
+                <div class="vb-chart chart-host" id="vb-chart"></div>
+                <div class="vb-sec">
+                  <div class="vb-sec-h"><h4>Where they came from</h4>
+                    <div class="tabs"><button data-group="vb-src" data-tab="ch" class="on">Channels</button><button data-group="vb-src" data-tab="src">Sources</button></div>
+                  </div>
+                  <div data-pgroup="vb-src" data-panel="ch"><div data-list="channels"></div></div>
+                  <div data-pgroup="vb-src" data-panel="src" hidden><div data-list="sources" data-limit="5"></div><button class="vb-more">Show all 10</button></div>
+                </div>
+                <div class="vb-sec">
+                  <div class="vb-sec-h"><h4>Top pages</h4><span class="foot-note" style="margin:0">all 11 days</span></div>
+                  <div data-list="pages" data-limit="5"></div>
+                  <button class="vb-more">Show all 10</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Site rows fit 10+ sites per screen, unlike cards. A segmented switch instead of a number strip makes the chosen metric impossible to miss on a small screen.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>You can't compare pageviews and visitors side by side without switching. On a wide monitor this needs a second layout or it wastes the space.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>You and artists will mostly check stats from a phone, and the artist view inside ASM's editor will be a narrow side panel anyway.</p></div>
+      </div>
+    </section>
+
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">C</div>
+        <div class="variant-meta">
+          <h2>Led by change</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> the question people actually ask — "is it going up or down?" — with sites ranked by how much they moved. <b>·  Tradeoff</b> it depends on having enough history; on a young site the main message is "not enough data yet".</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant C · movers + site page · desktop</div>
+        <div class="preview">
+          <div class="vc">
+            <p class="vc-label">Biggest changes yesterday</p>
+            <div class="vc-movers" id="vc-movers"></div>
+            <div class="vc-site">
+              <div class="vc-head"><span data-fav="dimka.com" data-size="20"></span>dimka.com</div>
+              <div class="vc-sentence" id="vc-sentence"></div>
+              <div class="vc-caveat" id="vc-caveat"></div>
+              <div class="vc-tiles" id="vc-tiles"></div>
+              <div class="vc-legend"><span><i></i>Oct 28 – Nov 3</span><span><i class="t"></i>Today so far</span><span><i class="p"></i>Same weekday, the week before</span></div>
+              <div class="chart-host" id="vc-chart"></div>
+              <div class="vc-two">
+                <div>
+                  <h4>How they found you <div class="tabs"><button data-group="vc-src" data-tab="ch" class="on">Channels</button><button data-group="vc-src" data-tab="src">Sources</button></div></h4>
+                  <div data-pgroup="vc-src" data-panel="ch"><div data-list="channels"></div></div>
+                  <div data-pgroup="vc-src" data-panel="src" hidden><div data-list="sources" data-limit="6"></div></div>
+                </div>
+                <div>
+                  <h4>Most viewed pages</h4>
+                  <div data-list="pages" data-limit="6"></div>
+                </div>
+              </div>
+              <div class="foot-note">Sources and pages cover all 11 days of logs — they can't be split into weeks yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Puts the conclusion first, in words. The earlier week drawn as a full line shows dimka.com's Oct 27 spike, so the 59% drop explains itself instead of looking alarming.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>Today the comparison covers only 3 of 7 earlier days, and Oct 25 was a partial day. A misleading headline is worse than no headline, so this needs strict "not enough data" rules.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>The audience is artists who want to know "is my site doing better?" rather than explore tables — and you're fine with a waiting state for the first two weeks.</p></div>
+      </div>
+    </section>
+
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">D</div>
+        <div class="variant-meta">
+          <h2>Workbench</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> one screen with no page changes: switch site and metric from a side rail, with every breakdown in a single tabbed panel. <b>·  Tradeoff</b> there's no overview of all sites at once, and it's the furthest from Plausible's look.</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant D · single screen · desktop</div>
+        <div class="preview">
+          <div class="vd">
+            <aside class="vd-rail">
+              <h5>Sites</h5>
+              <div id="vd-sites"></div>
+              <h5>Last 7 days</h5>
+              <div id="vd-mets"></div>
+              <p class="vd-note">Oct 28 – Nov 3, compared per day with the days before. Today is drawn dashed until it ends.</p>
+            </aside>
+            <div class="vd-main">
+              <div class="vd-title"><b>dimka.com</b><span id="vd-sub"></span></div>
+              <div class="vd-panel"><div class="chart-host" id="vd-chart"></div></div>
+              <div class="vd-panel">
+                <div class="vd-bh"><h4>Breakdown</h4>
+                  <div class="tabs"><button data-group="vd-b" data-tab="ch" class="on">Channels</button><button data-group="vd-b" data-tab="src">Sources</button><button data-group="vd-b" data-tab="pg">Pages</button></div>
+                </div>
+                <div data-pgroup="vd-b" data-panel="ch"><div class="colhead"><span>Channel</span><span>Visits · share</span></div><div data-list="channels" data-share="1"></div></div>
+                <div data-pgroup="vd-b" data-panel="src" hidden><div class="colhead"><span>Source</span><span>Visits · share</span></div><div data-list="sources" data-share="1"></div></div>
+                <div data-pgroup="vd-b" data-panel="pg" hidden><div class="colhead"><span>Page</span><span>Pageviews · share</span></div><div data-list="pages" data-share="1"></div></div>
+                <div class="foot-note">Over all 11 days of logs (Oct 25 – Nov 4)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Dense and fast for you as the operator: three sites, three metrics and three breakdowns, all one click away. Share columns make "what fraction is Google?" readable without doing sums.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>The rail stops working past ~15 sites, and with ASM tenants there'll be hundreds. An artist with one site would see a rail with a single item.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>This is mainly your own operator tool for a handful of personal sites, and the artist view in ASM will be designed separately.</p></div>
+      </div>
+    </section>
+
+    <section class="decision">
+      <h3>How to pick a direction</h3>
+      <p class="decision-sub">The data is the same everywhere — what changes is who the page is for and what it puts first.</p>
+      <div class="decision-grid">
+        <div class="decision-cell"><b>Familiar → A</b><span>Plausible's layout as-is; best once pages and referrers are kept per day.</span></div>
+        <div class="decision-cell"><b>On the go → B</b><span>Phone-first rows and one big number; fits a narrow ASM editor panel.</span></div>
+        <div class="decision-cell"><b>"Am I growing?" → C</b><span>The conclusion in words, with honest waiting states; best for artists.</span></div>
+        <div class="decision-cell"><b>Operator tool → D</b><span>One dense screen for a handful of your own sites.</span></div>
+      </div>
+    </section>
+
+  </main>
+  <script>
+    const DAILY = [["2026-10-25",742,516],["2026-10-26",2367,694],["2026-10-27",4638,663],["2026-10-28",1343,807],["2026-10-29",836,673],["2026-10-30",1009,709],["2026-10-31",1162,728],["2026-11-01",1018,587],["2026-11-02",1001,544],["2026-11-03",1083,518],["2026-11-04",501,321]].map(([date, pv, uv]) => ({ date, pv, uv }));
+    const PAGES = [["/",2513],["/fonts",254],["/blog/",224],["/contact/",158],["/contact",140],["/blog",132],["/movies",114],["/start",112],["/about/",99],["/books",98]];
+    const REFS = [["dimka.org",210],["mzork.com",118],["kazyamazya.com",90],["www.google.com",57],["five.co.in",37],["www.plurk.com",36],["thedimka.com",26],["m.baidu.com",25],["setupmac.com",19],["di.mk",11]];
+    const TOTAL_PV = 15700, REFERRAL_VISITS = 750;
+    const SITES = [
+      { domain: "dimka.com", series: DAILY.map(d => d.uv), today: 321 },
+      { domain: "example.com", demo: true, series: [344,324,306,226,214,262,382,378,289,273,209,235,371,278] },
+      { domain: "blog.example.com", demo: true, series: [211,181,221,137,137,171,161,196,230,178,151,118,229,216] },
+    ];
+
+    const DAY = 864e5, TODAY = "2026-11-04";
+    const ms = d => Date.parse(d + "T00:00:00Z");
+    const iso = t => new Date(t).toISOString().slice(0, 10);
+    const byDate = new Map(DAILY.map(d => [d.date, d]));
+    const fmt = v => Math.round(v).toLocaleString("en-US");
+    const short = d => new Date(ms(d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const wday = d => new Date(ms(d)).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+    const WIN = []; for (let i = 7; i >= 0; i--) WIN.push(iso(ms(TODAY) - i * DAY));
+
+    const val = (d, m) => !d ? null : m === "pv" ? d.pv : m === "uv" ? d.uv : d.pv / d.uv;
+    const series = m => WIN.map(date => ({ date, cur: val(byDate.get(date), m), prev: val(byDate.get(iso(ms(date) - 7 * DAY)), m) }));
+    const sum = (a, k) => a.reduce((s, d) => s + d[k], 0);
+    const done = WIN.slice(0, 7).map(d => byDate.get(d));
+    const prior = done.map(d => byDate.get(iso(ms(d.date) - 7 * DAY))).filter(Boolean);
+    const S = {
+      pv: sum(done, "pv"), uv: sum(done, "uv") / 7, ppv: sum(done, "pv") / sum(done, "uv"),
+      pvP: sum(prior, "pv") / prior.length, uvP: sum(prior, "uv") / prior.length, ppvP: sum(prior, "pv") / sum(prior, "uv"), n: prior.length,
+    };
+    const METRICS = {
+      pv: { label: "Pageviews", value: fmt(S.pv), now: fmt(S.pv / 7) + "/day", was: fmt(S.pvP) + "/day", d: (S.pv / 7) / S.pvP - 1, unit: "pageviews", f: fmt },
+      uv: { label: "Visitors / day", value: fmt(S.uv), now: fmt(S.uv), was: fmt(S.uvP), d: S.uv / S.uvP - 1, unit: "visitors", f: fmt },
+      ppv: { label: "Pages / visitor", value: S.ppv.toFixed(2), now: S.ppv.toFixed(2), was: S.ppvP.toFixed(2), d: S.ppv / S.ppvP - 1, unit: "pages per visitor", f: v => v.toFixed(2) },
+    };
+
+    function delta(d) {
+      const p = Math.round(d * 100);
+      const cls = Math.abs(p) < 1 ? "flat" : p > 0 ? "up" : "down";
+      const sign = p > 0 ? "↑ " : p < 0 ? "↓ " : "";
+      return `<span class="delta ${cls}">${sign}${Math.abs(p)}%</span>`;
+    }
+    function fav(domain, size = 16) {
+      const d = domain.replace(/^(www|m)\./, "");
+      return `<span class="fav" style="width:${size}px;height:${size}px"><img src="https://icons.duckduckgo.com/ip3/${d}.ico" alt="" onerror="this.outerHTML='<b>${d[0].toUpperCase()}</b>'"></span>`;
+    }
+    function spark(values, { w = 240, h = 56, dashLast = false, color = "var(--c1)" } = {}) {
+      const max = Math.max(...values) || 1, n = values.length;
+      const x = i => (i * w) / (n - 1), y = v => h - 3 - (v / max) * (h - 8);
+      const pts = values.map((v, i) => [x(i), y(v)]);
+      const solid = dashLast ? pts.slice(0, -1) : pts;
+      const line = p => p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join("");
+      const id = "g" + Math.random().toString(36).slice(2, 8);
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block" role="img" aria-label="Daily visitors, ${n} days">
+        <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4299e1" stop-opacity=".22"/><stop offset="1" stop-color="#4299e1" stop-opacity="0"/></linearGradient></defs>
+        <path d="${line(solid)}L${solid[solid.length - 1][0]} ${h}L0 ${h}Z" fill="url(#${id})"/>
+        <path d="${line(solid)}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        ${dashLast ? `<path d="${line(pts.slice(-2))}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}
+      </svg>`;
+    }
+    function niceMax(v) { const m = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil((v * 1.08) / (m / 2)) * (m / 2); }
+    const axis = v => v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k" : (v % 1 ? v.toFixed(1) : v);
+
+    const CHARTS = {};
+    function drawChart(id) {
+      const c = CHARTS[id], host = document.getElementById(id), m = c.metric, o = c.opts;
+      const W = Math.max(300, host.clientWidth), H = o.h || 240, pl = 40, pr = 14, pt = 14, pb = 26;
+      const s = series(m), M = METRICS[m];
+      const vals = s.flatMap(p => [p.cur, p.prev]).filter(v => v != null);
+      const max = niceMax(Math.max(...vals));
+      const x = i => pl + (i * (W - pl - pr)) / (s.length - 1), y = v => pt + (H - pt - pb) * (1 - v / max);
+      const P = (i, k) => x(i).toFixed(1) + " " + y(s[i][k]).toFixed(1);
+      let g = "";
+      for (let k = 0; k <= 4; k++) { const v = (max * k) / 4, yy = y(v).toFixed(1); g += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="#edf2f7"/><text class="ax" x="${pl - 8}" y="${+yy + 4}" text-anchor="end">${axis(v)}</text>`; }
+      s.forEach((p, i) => { if (o.compact && i % 2 && i !== s.length - 1) return; g += `<text class="ax" x="${x(i)}" y="${H - 6}" text-anchor="middle">${i === s.length - 1 ? "Today" : short(p.date)}</text>`; });
+      let prev = "", seg = [];
+      const flush = () => { if (seg.length > 1) prev += `<path d="M${seg.join("L")}" fill="none" stroke="var(--c2)" stroke-width="${o.prevSolid ? 2.5 : 2}" ${o.prevSolid ? "" : 'stroke-dasharray="1 5" stroke-linecap="round"'}/>`; seg = []; };
+      s.forEach((p, i) => { if (p.prev == null) flush(); else seg.push(P(i, "prev")); }); flush();
+      s.forEach((p, i) => { if (p.prev != null && (i === 0 || s[i - 1].prev == null) && (i === s.length - 1 || s[i + 1].prev == null)) prev += `<circle cx="${x(i)}" cy="${y(p.prev)}" r="2.5" fill="var(--c2)"/>`; });
+      const n = s.length - 1;
+      const solid = s.slice(0, n).map((_, i) => P(i, "cur")).join("L");
+      const area = `M${solid}L${x(n - 1).toFixed(1)} ${y(0)}L${x(0)} ${y(0)}Z`;
+      const cur = `<path d="${area}" fill="#4299e1" fill-opacity=".10"/><path d="M${solid}" fill="none" stroke="var(--c1)" stroke-width="2.5" stroke-linejoin="round"/><path d="M${P(n - 1, "cur")}L${P(n, "cur")}" fill="none" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+      const dots = s.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.cur)}" r="3" fill="#fff" stroke="var(--c1)" stroke-width="2" ${i === n ? 'stroke-dasharray="2 2"' : ""}/>`).join("");
+      const hits = s.map((p, i) => { const w = (W - pl - pr) / n; return `<rect x="${x(i) - w / 2}" y="${pt}" width="${w}" height="${H - pt - pb}" fill="transparent" data-i="${i}"/>`; }).join("");
+      host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${M.label} per day, Oct 28 to today, with the same weekdays a week earlier where logged">${g}${prev}${cur}${dots}<line class="hl" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#a0aec0" stroke-dasharray="3 3" opacity="0"/>${hits}</svg><div class="ttip"></div>`;
+      const tip = host.querySelector(".ttip"), hl = host.querySelector(".hl");
+      host.querySelectorAll("rect[data-i]").forEach(r => {
+        r.addEventListener("mouseenter", () => {
+          const i = +r.dataset.i, p = s[i];
+          hl.setAttribute("x1", x(i)); hl.setAttribute("x2", x(i)); hl.setAttribute("opacity", 1);
+          const prevTxt = p.prev == null ? `${short(iso(ms(p.date) - 7 * DAY))}: not logged` : `${short(iso(ms(p.date) - 7 * DAY))}: ${M.f(p.prev)}`;
+          tip.innerHTML = `${wday(p.date)}, ${short(p.date)}${i === n ? " · so far" : ""}<br><b>${M.f(p.cur)}</b> ${M.unit}<br><span class="tp">${prevTxt}</span>`;
+          tip.style.left = Math.min(Math.max(x(i) * host.clientWidth / W, 80), host.clientWidth - 80) + "px";
+          tip.style.top = (y(Math.max(p.cur, p.prev || 0)) * host.clientHeight / H - 10) + "px";
+          tip.style.opacity = 1;
+        });
+      });
+      host.querySelector("svg").addEventListener("mouseleave", () => { tip.style.opacity = 0; hl.setAttribute("opacity", 0); });
+      if (c.after) c.after(m);
+    }
+    function chart(id, metric, opts = {}, after) { CHARTS[id] = { metric, opts, after }; drawChart(id); }
+    function setMetric(id, m) {
+      CHARTS[id].metric = m;
+      document.querySelectorAll(`[data-chart="${id}"]`).forEach(b => { const on = b.dataset.metric === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      drawChart(id);
+    }
+
+    function kind(domain) {
+      const d = domain.replace(/^www\./, "");
+      if (/(^|\.)google\.[a-z.]+$/.test(d) || /(^|\.)baidu\.com$/.test(d) || /bing\.com$|duckduckgo\.com$|yandex\./.test(d)) return "search";
+      if (/(facebook|instagram|twitter|x|linkedin|reddit|youtube|pinterest|tiktok|threads|bsky)\.(com|app|net)$|^t\.co$/.test(d)) return "social";
+      return "other";
+    }
+    const searchV = REFS.filter(r => kind(r[0]) === "search").reduce((s, r) => s + r[1], 0);
+    const socialV = REFS.filter(r => kind(r[0]) === "social").reduce((s, r) => s + r[1], 0);
+    const LISTS = {
+      channels: { rows: [["Other sites", REFERRAL_VISITS - searchV - socialV], ["Search", searchV], ["Social", socialV]], total: REFERRAL_VISITS, flag: "Direct" },
+      sources: { rows: REFS, total: REFERRAL_VISITS, fav: true },
+      pages: { rows: PAGES, total: TOTAL_PV },
+    };
+    function renderList(el) {
+      const L = LISTS[el.dataset.list], lim = +el.dataset.limit || L.rows.length, share = el.dataset.share;
+      const max = Math.max(...L.rows.map(r => r[1])) || 1;
+      let h = L.rows.slice(0, lim).map(([label, v]) => `<div class="brow"><span class="bar" style="width:${Math.max(v ? 1.5 : 0, (v / max) * 100)}%"></span>${L.fav ? fav(label) : ""}<span class="lbl">${label.replace(/^www\./, "")}</span><span class="v">${fmt(v)}</span>${share ? `<span class="sh">${Math.round((v / L.total) * 100)}%</span>` : ""}</div>`).join("");
+      if (L.flag) h += `<div class="brow flag"><span class="lbl">${L.flag}</span><span class="chip-flag">needs a parser fix</span></div>`;
+      el.innerHTML = h;
+    }
+
+    document.querySelectorAll("[data-fav]").forEach(el => { el.outerHTML = fav(el.dataset.fav, +el.dataset.size || 16); });
+    document.querySelectorAll("[data-list]").forEach(renderList);
+
+    const siteStats = SITES.map(s => { const a = s.series, yd = a[a.length - (s.today ? 2 : 1)], db = a[a.length - (s.today ? 3 : 2)]; return { ...s, yd, db, d: yd / db - 1 }; });
+
+    document.getElementById("va-sites").innerHTML = [...siteStats].sort((a, b) => b.yd - a.yd).map(s => `
+      <div class="va-card">
+        <div class="va-card-top">${fav(s.domain, 18)}${s.domain}${s.demo ? "<em>demo data</em>" : ""}</div>
+        <div class="va-spark">${spark(s.series.slice(-14), { dashLast: !!s.today })}</div>
+        <div class="va-num">${fmt(s.yd)}</div>
+        <div class="va-sub"><span>visitors yesterday</span>${delta(s.d)}</div>
+        ${s.today ? `<div class="va-today">Today so far: ${fmt(s.today)}</div>` : ""}
+      </div>`).join("");
+    document.getElementById("va-stats").innerHTML = ["pv", "uv", "ppv"].map((k, i) => `<button class="va-stat${i ? "" : " on"}" data-chart="va-chart" data-metric="${k}" aria-pressed="${!i}"><div class="l">${METRICS[k].label}</div><div class="n">${METRICS[k].value}</div><div class="s">${delta(METRICS[k].d)} vs days before</div></button>`).join("")
+      + `<div class="va-stat static"><div class="l">Visitors, all 11 days</div><div class="n">6,086</div><div class="s">can't be split by week</div></div>`;
+    chart("va-chart", "pv", { h: 260 });
+
+    document.getElementById("vb-sites").innerHTML = siteStats.map(s => `
+      <div class="vb-row">${fav(s.domain, 22)}<span class="d">${s.domain}<small>${fmt(s.yd)} visitors${s.demo ? " · demo" : ""}</small></span><span style="height:28px">${spark(s.series.slice(-14), { w: 72, h: 28, dashLast: !!s.today })}</span>${delta(s.d)}</div>`).join("");
+    document.getElementById("vb-seg").innerHTML = [["pv", "Pageviews"], ["uv", "Visitors"], ["ppv", "Pages/visit"]].map(([k, l], i) => `<button data-chart="vb-chart" data-metric="${k}" class="${i ? "" : "on"}" aria-pressed="${!i}">${l}</button>`).join("");
+    chart("vb-chart", "pv", { h: 190, compact: true }, m => {
+      document.getElementById("vb-n").textContent = METRICS[m].value;
+      document.getElementById("vb-l").textContent = m === "pv" ? "pageviews, Oct 28 – Nov 3" : m === "uv" ? "visitors a day, Oct 28 – Nov 3" : "pages per visitor, Oct 28 – Nov 3";
+      document.getElementById("vb-d").innerHTML = delta(METRICS[m].d);
+    });
+
+    document.getElementById("vc-movers").innerHTML = [...siteStats].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).map(s => `
+      <div class="vc-mover">
+        <div class="big ${s.d < 0 ? "delta down" : "delta up"}" style="font-size:30px">${s.d < 0 ? "↓" : "↑"} ${Math.abs(Math.round(s.d * 100))}%</div>
+        <div class="dom">${fav(s.domain, 18)}${s.domain}${s.demo ? "<em>demo</em>" : ""}</div>
+        <div class="vs">${fmt(s.yd)} visitors, vs ${fmt(s.db)} the day before</div>
+        <div class="sp">${spark(s.series.slice(-14), { h: 40, dashLast: !!s.today })}</div>
+      </div>`).join("");
+    const pvDrop = Math.round(-METRICS.pv.d * 100);
+    document.getElementById("vc-sentence").innerHTML = `Pageviews a day are <span class="down">down ${pvDrop}%</span> on the days before — but visitors a day are <span class="up">up ${Math.round(METRICS.uv.d * 100)}%</span>. The drop is the Oct 26–27 spike passing.`;
+    document.getElementById("vc-caveat").textContent = `Compared with Oct 25–27 only: ${S.n} of the 7 earlier days are logged, and Oct 25 starts at 10:57. A full week-on-week comparison starts Nov 9.`;
+    document.getElementById("vc-tiles").innerHTML = ["pv", "uv", "ppv"].map((k, i) => `<button class="vc-tile${i ? "" : " on"}" data-chart="vc-chart" data-metric="${k}" aria-pressed="${!i}"><div class="l">${k === "pv" ? "Pageviews a day" : METRICS[k].label}</div><div class="pair"><span class="now">${METRICS[k].now.replace("/day", "")}</span><span class="was">${METRICS[k].was.replace("/day", "")}</span></div>${delta(METRICS[k].d)}</button>`).join("");
+    chart("vc-chart", "pv", { h: 250, prevSolid: true });
+
+    document.getElementById("vd-sites").innerHTML = siteStats.map((s, i) => `<div class="vd-site${i ? "" : " on"}">${fav(s.domain, 18)}<span>${s.domain}</span><span style="height:20px">${spark(s.series.slice(-14), { w: 54, h: 20, dashLast: !!s.today })}</span></div>`).join("");
+    document.getElementById("vd-mets").innerHTML = ["pv", "uv", "ppv"].map((k, i) => `<button class="vd-met${i ? "" : " on"}" data-chart="vd-chart" data-metric="${k}" aria-pressed="${!i}"><div class="l">${METRICS[k].label}</div><div class="row"><span class="n">${METRICS[k].value}</span>${delta(METRICS[k].d)}</div></button>`).join("");
+    chart("vd-chart", "pv", { h: 280 }, m => { document.getElementById("vd-sub").textContent = `${METRICS[m].label} · Oct 28 – today`; });
+
+    document.addEventListener("click", e => {
+      const t = e.target.closest("[data-tab]");
+      if (t) {
+        const g = t.dataset.group;
+        document.querySelectorAll(`[data-group="${g}"]`).forEach(b => b.classList.toggle("on", b === t));
+        document.querySelectorAll(`[data-pgroup="${g}"]`).forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+      }
+      const m = e.target.closest("[data-metric]");
+      if (m) setMetric(m.dataset.chart, m.dataset.metric);
+    });
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => Object.keys(CHARTS).forEach(drawChart), 120); });
+  </script>
+</body>
+</html>

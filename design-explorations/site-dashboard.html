@@ -1,0 +1,570 @@
+<!--
+  Metrona site dashboard — four directions
+  Source: packages/cli/demo-data/example-com.yaml (real sample record), Docs/user-guide.md
+  Date: 2026-10-26
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metrona site dashboard — four directions</title>
+  <style>
+    /* ----------------------------------------------------------------
+       NEUTRAL DEFAULTS — override these with the host repo's brand
+       tokens when detected (see header comment). Deliberately quiet so
+       the chrome reads as neutral tooling, not a competing brand.
+    ---------------------------------------------------------------- */
+    :root {
+      --brand-50: #ebf4fb;
+      --brand-100: #c9e2f5;
+      --brand-300: #7ab8e6;
+      --brand-500: #2b6cb0;
+      --brand-700: #1e4e8c;
+      --accent-50: #ebf4fb;
+      --accent-500: #4299e1;
+      --accent-700: #2b6cb0;
+      --ink: #1a202c;
+      --ink-soft: #4a5568;
+      --ink-mute: #718096;
+      --line: #e2e8f0;
+      --line-soft: #edf2f7;
+      --paper: #ffffff;
+      --bg: #f7fafc;
+      --shadow-sm: 0 1px 2px rgba(26, 32, 44, 0.04), 0 1px 1px rgba(26, 32, 44, 0.02);
+      --shadow-md: 0 4px 24px -8px rgba(26, 32, 44, 0.10), 0 2px 4px rgba(26, 32, 44, 0.03);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 72px 48px 160px;
+    }
+
+    /* ---------- Page header ---------- */
+    .doc-header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 40px;
+      margin-bottom: 80px;
+    }
+    .doc-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brand-500);
+      background: var(--brand-50);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .doc-eyebrow::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--brand-500);
+    }
+    .doc-title {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 56px;
+      line-height: 1.05;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+    .doc-subtitle {
+      font-size: 19px;
+      color: var(--ink-soft);
+      max-width: 720px;
+      margin: 0 0 32px;
+      line-height: 1.45;
+    }
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--ink-mute);
+    }
+    .doc-meta > div { display: flex; gap: 6px; }
+    .doc-meta b {
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    /* ---------- Variant section ---------- */
+    .variant {
+      margin-bottom: 96px;
+    }
+    .variant:last-child { margin-bottom: 0; }
+
+    .variant-head {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+    .variant-letter {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-weight: 500;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+    .variant-meta h2 {
+      margin: 4px 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .variant-tradeoff {
+      font-size: 15px;
+      color: var(--ink-soft);
+      margin: 0;
+      max-width: 760px;
+    }
+    .variant-tradeoff b {
+      color: var(--brand-500);
+      font-weight: 600;
+    }
+
+    /* ---------- Preview frame ---------- */
+    .preview-frame {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      margin-left: 84px;
+      position: relative;
+    }
+    .preview-frame::before {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      box-shadow: 18px 0 0 #e2e8f0, 36px 0 0 #e2e8f0;
+      z-index: 2;
+    }
+    .preview-frame-bar {
+      background: #f7fafc;
+      border-bottom: 1px solid var(--line-soft);
+      padding: 14px 16px 14px 76px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      font-weight: 600;
+    }
+    .preview {
+      padding: 0;
+      min-height: 200px;
+    }
+
+    /* ---------- Analysis ---------- */
+    .variant-analysis {
+      margin: 24px 0 0 84px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px;
+    }
+    .analysis-block {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+    .analysis-block h4 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-500);
+    }
+    .analysis-block.is-risk h4 { color: #b8341f; }
+    .analysis-block.is-pick h4 { color: var(--accent-700); }
+    .analysis-block p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    /* ---------- Decision row ---------- */
+    .decision {
+      margin-top: 120px;
+      padding: 40px 48px;
+      background: var(--ink);
+      color: white;
+      border-radius: 20px;
+    }
+    .decision h3 {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      margin: 0 0 8px;
+    }
+    .decision-sub {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 14px;
+      margin: 0 0 28px;
+    }
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .decision-cell b {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-100);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .decision-cell span {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.85);
+      line-height: 1.45;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .page { padding: 40px 20px 80px; }
+      .doc-title { font-size: 36px; }
+      .variant-head { grid-template-columns: 48px 1fr; gap: 12px; }
+      .preview-frame { margin-left: 0; }
+      .variant-analysis { margin-left: 0; grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Variant preview reset ----------
+       Anything inside .preview is the variant's own canvas.
+       Use scoped class prefixes per variant (.va-, .vb-, .vc-, .vd-)
+       to avoid cross-bleed of styles between variants.
+    */
+  
+.dev-grid{display:grid;grid-template-columns:390px 1fr;gap:20px;padding:20px;background:#f7fafc;align-items:start}
+.dev{container-type:inline-size;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden}
+.dev-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#718096;font-weight:600;margin:0 0 8px 2px}
+@media (max-width:1100px){.dev-grid{grid-template-columns:1fr}}
+.va,.vb,.vc,.vd{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;color:#1a202c;font-size:15px;line-height:1.45}
+.va a,.vb a,.vc a,.vd a{color:#2b6cb0;text-decoration:none;cursor:pointer}
+/* A */
+.va{padding:20px 18px 18px}
+.va-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.va-site{font-weight:700;font-size:17px}.va-upd{font-size:12px;color:#718096}
+.va-range{font:inherit;font-size:13px;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5568}
+.va-lede{font-size:21px;line-height:1.4;margin:18px 0 20px;color:#2d3748;letter-spacing:-.01em}
+.va-lede b{color:#1a202c}
+.va-grid{display:grid;gap:12px}
+.va-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px}
+.va-card h3{font-size:13px;margin:0 0 8px;color:#4a5568;font-weight:600}
+.va-k{font-size:12px;color:#718096;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.va-num{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.va-sub{font-size:13px;color:#4a5568;margin-bottom:10px}
+.va-axis{display:flex;justify-content:space-between;font-size:11px;color:#a0aec0;margin-top:2px}
+.va-list{list-style:none;margin:0;padding:0}
+.va-list li{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #edf2f7;font-size:14px}
+.va-list li:first-child{border-top:0}
+.va-path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.va-n{font-variant-numeric:tabular-nums;color:#4a5568}
+.va-note{font-size:13px;color:#4a5568;margin:0 0 6px}
+.va-more{display:inline-block;font-size:13px;margin-top:8px}
+.va-foot{margin-top:16px;font-size:13px;color:#718096}
+@container (min-width:600px){.va{padding:32px 36px}.va-lede{font-size:26px;max-width:760px}.va-grid{grid-template-columns:1.2fr 1fr 1fr}}
+/* B */
+.vb{padding:14px 16px 18px}
+.vb-top{display:flex;justify-content:space-between;align-items:center}
+.vb-site{font-weight:700;font-size:16px}.vb-caret{color:#a0aec0;font-size:12px}
+.vb-exp{font:inherit;font-size:13px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:6px 12px}
+.vb-range{display:flex;background:#edf2f7;border-radius:10px;padding:3px;margin:12px 0 14px}
+.vb-range a{flex:1;text-align:center;font-size:13px;padding:7px 0;border-radius:8px;color:#4a5568}
+.vb-range a.on{background:#fff;color:#1a202c;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.vb-kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e2e8f0;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.vb-kpi{background:#fff;padding:10px 12px}
+.vb-k{font-size:12px;color:#718096}.vb-v{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vb-d{font-size:12px;color:#718096}.vb-d.down{color:#c05621}.vb-d span{color:#a0aec0}
+.vb-chart{margin:14px 0;position:relative}
+.vb-legend{display:flex;gap:14px;font-size:12px;color:#4a5568;margin-bottom:6px}
+.vb-legend span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:#2b6cb0}
+.vb-legend .vi::before{background:#90cdf4}
+.vb-axis{display:flex;justify-content:space-between;font-size:11px;color:#a0aec0}
+.vb-tip{font-size:12px;color:#4a5568;margin-top:6px}
+.vb-tabs{display:flex;gap:18px;border-bottom:1px solid #e2e8f0;margin-bottom:6px}
+.vb-tabs a{padding:8px 0;font-size:14px;color:#718096}.vb-tabs a.on{color:#1a202c;font-weight:600;box-shadow:inset 0 -2px #2b6cb0}
+.vb-rows{list-style:none;margin:0;padding:0}
+.vb-rows li{position:relative;display:grid;grid-template-columns:1fr auto 42px;gap:8px;padding:7px 8px;font-size:14px}
+.vb-bar{position:absolute;inset:3px auto 3px 0;background:#ebf4fb;border-radius:6px;z-index:0}
+.vb-l,.vb-n,.vb-p{position:relative}.vb-l{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.vb-n{font-variant-numeric:tabular-nums;font-weight:600}.vb-p{color:#718096;text-align:right;font-size:12px}
+@container (min-width:600px){.vb{padding:22px 28px}.vb-kpis{grid-template-columns:repeat(4,1fr)}.vb-range{max-width:360px}.vb-chart svg{height:240px}}
+/* C */
+.vc{padding:16px;background:#f7fafc}
+.vc-top{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 12px}
+.vc-site{font-weight:700;font-size:17px}.vc-period{font-size:13px;color:#2b6cb0;font-weight:600}
+.vc-card{background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:10px;box-shadow:0 1px 2px rgba(26,32,44,.05)}
+.vc-card h3{margin:0 0 4px;font-size:14px;color:#718096;font-weight:600}
+.vc-ans{font-size:30px;font-weight:750;letter-spacing:-.02em;line-height:1.15}.vc-ans b{font-weight:800}
+.vc-ans.small{font-size:22px}
+.vc-card p{margin:4px 0 8px;font-size:14px;color:#4a5568}
+.vc-weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:120px;align-items:end}
+.vc-wk{display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:12px;text-align:center}
+.vc-wkbar{background:#90cdf4;border-radius:6px 6px 2px 2px;margin-bottom:4px}
+.vc-wk:last-child .vc-wkbar{background:#2b6cb0}
+.vc-wk small{color:#a0aec0;font-size:10px}
+.vc-pages{list-style:none;padding:0;margin:6px 0}
+.vc-pages li{margin:8px 0}.vc-row{display:flex;justify-content:space-between;font-size:14px}
+.vc-row span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.vc-track{height:6px;background:#edf2f7;border-radius:4px;margin-top:4px}.vc-track i{display:block;height:100%;background:#4299e1;border-radius:4px}
+.vc-more{font-size:13px;font-weight:600}
+.vc-stack{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 10px}
+.vc-stack i,.vc-key i{display:block}.d{background:#2b6cb0}.s{background:#4299e1}.o{background:#90cdf4}.x{background:#cbd5e0}
+.vc-key{list-style:none;padding:0;margin:0;font-size:14px}.vc-key li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.vc-key li i{width:10px;height:10px;border-radius:3px}.vc-key b{margin-left:auto;font-variant-numeric:tabular-nums}
+.vc-wds{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:80px;align-items:end;margin-top:8px}
+.vc-wd{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.vc-wdbar{background:#90cdf4;border-radius:5px 5px 2px 2px}.vc-wd:nth-child(4) .vc-wdbar{background:#2b6cb0}
+.vc-wd small{font-size:11px;color:#718096;margin-top:3px}.vc-fine{font-size:12px!important;color:#718096!important}
+.vc-foot{text-align:center;padding:8px 0 2px;font-size:14px}
+@container (min-width:600px){.vc{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.vc-top,.vc-foot{grid-column:1/-1}.vc-card{margin:0}}
+/* D */
+.vd{padding:12px 12px 16px;font-size:13px}
+.vd-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#4a5568}
+.vd-top b{color:#1a202c}
+.vd-actions{display:flex;gap:6px}.vd-actions button{font:inherit;font-size:12px;border:1px solid #cbd5e0;border-radius:6px;background:#fff;padding:5px 10px}
+.vd-actions .pri{background:#2b6cb0;border-color:#2b6cb0;color:#fff}
+.vd-strip{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #e2e8f0;border-radius:8px;margin:10px 0;overflow:hidden}
+.vd-strip div{padding:8px 10px;border-right:1px solid #edf2f7;border-bottom:1px solid #edf2f7}
+.vd-strip small{display:block;color:#718096;font-size:11px}.vd-strip b{font-size:16px;font-variant-numeric:tabular-nums}.vd-strip em{font-style:normal;color:#c05621;font-size:12px;font-weight:600}
+.vd-h{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4a5568;margin:4px 0 6px;display:flex;justify-content:space-between}
+.vd-h a{font-weight:600;text-transform:none;letter-spacing:0}
+.vd-cal{border:1px solid #e2e8f0;border-radius:8px;padding:10px}
+.vd-wdh,.vd-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.vd-wdh span{font-size:10px;color:#a0aec0;text-align:center}
+.vd-c{display:block;aspect-ratio:1.6;border-radius:4px;position:relative}.vd-c span{position:absolute;left:4px;top:2px;font-size:9px;font-style:normal;color:rgba(26,32,44,.55)}
+.l0{background:#edf2f7}.l1{background:#c3dafe}.l2{background:#90cdf4}.l3{background:#4299e1}.l4{background:#2b6cb0}
+.l3 span,.l4 span{color:rgba(255,255,255,.85)!important}
+.vd-scale{display:flex;align-items:center;gap:3px;justify-content:flex-end;font-size:10px;color:#a0aec0;margin-top:6px}.vd-scale i{width:10px;height:10px;border-radius:2px}
+.vd-tables{display:grid;gap:10px;margin-top:10px}
+.vd table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.vd th{text-align:left;font-size:11px;color:#718096;font-weight:600;border-bottom:1px solid #e2e8f0;padding:4px}
+.vd td{padding:5px 4px;border-bottom:1px solid #edf2f7}
+.vd-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vd-sh{white-space:nowrap;color:#4a5568}.vd-sh span{display:inline-block;width:34px;height:6px;background:#edf2f7;border-radius:3px;margin-right:5px;vertical-align:middle}.vd-sh i{display:block;height:100%;background:#4299e1;border-radius:3px}
+@container (min-width:600px){.vd{padding:18px 22px}.vd-strip{grid-template-columns:repeat(6,1fr)}.vd-tables{grid-template-columns:1fr 1fr}.vd-cal{max-width:420px}}
+
+</style>
+</head>
+<body>
+  <main class="page">
+
+    <header class="doc-header">
+      <div class="doc-eyebrow">Design exploration</div>
+      <h1 class="doc-title">Metrona site dashboard — four directions</h1>
+      <p class="doc-subtitle">The page a site owner opens to see one site's traffic: what happened, the trend, top pages, where visitors came from, the date range and exports. Drawn on the bundled example.com sample, at phone and desktop width.</p>
+      <div class="doc-meta">
+        <div><b>Spec</b> packages/cli/demo-data/example-com.yaml · Docs/user-guide.md</div>
+        <div><b>Generated</b> 2026-10-26</div>
+        <div><b>Variants</b> 4</div><div><b>Data</b> example.com sample, 31 days</div>
+      </div>
+    </header>
+
+        <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">A</div>
+        <div class="variant-meta">
+          <h2>Morning paper</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> plain-language understanding: the page opens with what happened, in a sentence <b>·  Tradeoff</b> the least scannable for number-checkers; the sentences must be generated well or they ring hollow</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant A · phone 390 px and desktop</div>
+        <div class="preview"><div class="dev-grid"><div><p class="dev-label">Phone</p><div class="dev"><div class="va">
+  <header class="va-top"><div><div class="va-site">example.com</div><div class="va-upd">Updated Jan 31, 4:43 PM</div></div><button class="va-range">This week ▾</button></header>
+  <p class="va-lede"><b>428 pageviews today</b> from 278 people. This week is <b>about the same as last week</b> (3,129 pageviews, 1% fewer). Your busiest day this month was Thursday, Jan 4.</p>
+  <div class="va-grid">
+    <section class="va-card va-big"><div class="va-k">This month</div><div class="va-num">15,420</div><div class="va-sub">pageviews from <b>8,750</b> visitors</div><svg viewBox="0 0 300 56" width="100%" height="56" preserveAspectRatio="none" aria-hidden="true"><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8 L296.0,56 L4.0,56 Z" fill="rgba(66,153,225,.14)"/><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8" fill="none" stroke="#2b6cb0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="va-axis"><span>Jan 1</span><span>Jan 31</span></div></section>
+    <section class="va-card"><h3>What people read</h3><ol class="va-list"><li><span class="va-path">/</span><span class="va-n">4,200</span></li><li><span class="va-path">/about</span><span class="va-n">2,100</span></li><li><span class="va-path">/contact</span><span class="va-n">1,800</span></li><li><span class="va-path">/products</span><span class="va-n">1,500</span></li><li><span class="va-path">/blog</span><span class="va-n">1,200</span></li></ol><a class="va-more">All 10 pages →</a></section>
+    <section class="va-card"><h3>How they found you</h3><p class="va-note"><b>6,300</b> came straight to the site (bookmarks, typed address, apps).</p><ol class="va-list"><li><span>google.com</span><span class="va-n">3,200</span></li><li><span>facebook.com</span><span class="va-n">1,800</span></li><li><span>twitter.com</span><span class="va-n">1,200</span></li><li><span>linkedin.com</span><span class="va-n">980</span></li></ol><a class="va-more">All 8 sites →</a></section>
+  </div>
+  <footer class="va-foot">Download as a spreadsheet: <a>Summary</a> · <a>Pages</a> · <a>Referrers</a> · <a>Days</a></footer>
+</div></div></div><div><p class="dev-label">Desktop</p><div class="dev"><div class="va">
+  <header class="va-top"><div><div class="va-site">example.com</div><div class="va-upd">Updated Jan 31, 4:43 PM</div></div><button class="va-range">This week ▾</button></header>
+  <p class="va-lede"><b>428 pageviews today</b> from 278 people. This week is <b>about the same as last week</b> (3,129 pageviews, 1% fewer). Your busiest day this month was Thursday, Jan 4.</p>
+  <div class="va-grid">
+    <section class="va-card va-big"><div class="va-k">This month</div><div class="va-num">15,420</div><div class="va-sub">pageviews from <b>8,750</b> visitors</div><svg viewBox="0 0 300 56" width="100%" height="56" preserveAspectRatio="none" aria-hidden="true"><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8 L296.0,56 L4.0,56 Z" fill="rgba(66,153,225,.14)"/><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8" fill="none" stroke="#2b6cb0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="va-axis"><span>Jan 1</span><span>Jan 31</span></div></section>
+    <section class="va-card"><h3>What people read</h3><ol class="va-list"><li><span class="va-path">/</span><span class="va-n">4,200</span></li><li><span class="va-path">/about</span><span class="va-n">2,100</span></li><li><span class="va-path">/contact</span><span class="va-n">1,800</span></li><li><span class="va-path">/products</span><span class="va-n">1,500</span></li><li><span class="va-path">/blog</span><span class="va-n">1,200</span></li></ol><a class="va-more">All 10 pages →</a></section>
+    <section class="va-card"><h3>How they found you</h3><p class="va-note"><b>6,300</b> came straight to the site (bookmarks, typed address, apps).</p><ol class="va-list"><li><span>google.com</span><span class="va-n">3,200</span></li><li><span>facebook.com</span><span class="va-n">1,800</span></li><li><span>twitter.com</span><span class="va-n">1,200</span></li><li><span>linkedin.com</span><span class="va-n">980</span></li></ol><a class="va-more">All 8 sites →</a></section>
+  </div>
+  <footer class="va-foot">Download as a spreadsheet: <a>Summary</a> · <a>Pages</a> · <a>Referrers</a> · <a>Days</a></footer>
+</div></div></div></div></div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Reads like a note from someone watching the site. A non-technical owner gets the answer before any chart, and the three cards stay short on a phone.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>Generated sentences are new code and need care (“about the same” thresholds, holidays, tiny sites). Comparing exact numbers takes an extra tap.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>Your readers are mostly site owners who glance once a day and want to know if things are fine.</p></div>
+      </div>
+    </section>
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">B</div>
+        <div class="variant-meta">
+          <h2>Trend-first</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> familiarity: it looks like Plausible or Fathom, so anyone who has used analytics knows it <b>·  Tradeoff</b> the least distinctive, and the chart and four metrics are a lot for a small phone</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant B · phone 390 px and desktop</div>
+        <div class="preview"><div class="dev-grid"><div><p class="dev-label">Phone</p><div class="dev"><div class="vb">
+  <header class="vb-top"><div class="vb-site">example.com <span class="vb-caret">▾</span></div><button class="vb-exp">Export</button></header>
+  <nav class="vb-range"><a>Today</a><a>7 days</a><a class="on">30 days</a><a>All</a></nav>
+  <div class="vb-kpis">
+    <div class="vb-kpi"><div class="vb-k">Pageviews</div><div class="vb-v">15,420</div><div class="vb-d down">▼ 1.1% <span>vs prior</span></div></div>
+    <div class="vb-kpi"><div class="vb-k">Visitors</div><div class="vb-v">8,750</div><div class="vb-d">— <span>not comparable by day</span></div></div>
+    <div class="vb-kpi"><div class="vb-k">Pages / visitor</div><div class="vb-v">1.76</div><div class="vb-d">steady</div></div>
+    <div class="vb-kpi"><div class="vb-k">Today</div><div class="vb-v">428</div><div class="vb-d down">▼ 25% <span>vs yesterday</span></div></div>
+  </div>
+  <section class="vb-chart"><div class="vb-legend"><span class="pv">Pageviews</span><span class="vi">Visitors</span></div>
+    <svg viewBox="0 0 640 180" width="100%" height="180" preserveAspectRatio="none" aria-label="Daily pageviews and visitors, Jan 1 to Jan 31"><line x1="0" x2="640" y1="45" y2="45" stroke="#edf2f7"/><line x1="0" x2="640" y1="90" y2="90" stroke="#edf2f7"/><line x1="0" x2="640" y1="135" y2="135" stroke="#edf2f7"/><path d="M6.0,72.5 L26.9,64.6 L47.9,50.9 L68.8,18.4 L89.7,39.5 L110.7,33.5 L131.6,99.4 L152.5,84.9 L173.5,45.1 L194.4,25.3 L215.3,22.9 L236.3,36.4 L257.2,31.9 L278.1,92.8 L299.1,79.9 L320.0,43.8 L340.9,53.2 L361.9,34.5 L382.8,42.7 L403.7,49.8 L424.7,82.5 L445.6,87.3 L466.5,67.7 L487.5,19.2 L508.4,20.6 L529.3,56.7 L550.3,63.3 L571.2,89.4 L592.1,78.6 L613.1,23.5 L634.0,61.2 L634.0,180 L6.0,180 Z" fill="rgba(66,153,225,.16)"/><path d="M6.0,72.5 L26.9,64.6 L47.9,50.9 L68.8,18.4 L89.7,39.5 L110.7,33.5 L131.6,99.4 L152.5,84.9 L173.5,45.1 L194.4,25.3 L215.3,22.9 L236.3,36.4 L257.2,31.9 L278.1,92.8 L299.1,79.9 L320.0,43.8 L340.9,53.2 L361.9,34.5 L382.8,42.7 L403.7,49.8 L424.7,82.5 L445.6,87.3 L466.5,67.7 L487.5,19.2 L508.4,20.6 L529.3,56.7 L550.3,63.3 L571.2,89.4 L592.1,78.6 L613.1,23.5 L634.0,61.2" fill="none" stroke="#2b6cb0" stroke-width="2.2" vector-effect="non-scaling-stroke"/><path d="M6.0,108.1 L26.9,102.8 L47.9,93.8 L68.8,72.8 L89.7,86.5 L110.7,82.8 L131.6,125.5 L152.5,116.0 L173.5,90.2 L194.4,77.2 L215.3,75.9 L236.3,84.6 L257.2,81.7 L278.1,121.3 L299.1,112.8 L320.0,89.4 L340.9,95.4 L361.9,83.3 L382.8,88.6 L403.7,93.3 L424.7,114.4 L445.6,117.6 L466.5,104.9 L487.5,73.3 L508.4,74.3 L529.3,97.8 L550.3,102.0 L571.2,118.9 L592.1,112.0 L613.1,76.2 L634.0,100.7" fill="none" stroke="#90cdf4" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><circle cx="634.0" cy="61.2" r="4" fill="#2b6cb0"/></svg>
+    <div class="vb-axis"><span>Jan 1</span><span>Jan 8</span><span>Jan 15</span><span>Jan 22</span><span>Jan 31</span></div>
+    <div class="vb-tip"><b>Wed, Jan 31</b> · 428 pageviews · 278 visitors</div></section>
+  <section class="vb-lists"><nav class="vb-tabs"><a class="on">Top pages</a><a>Referrers</a></nav><ul class="vb-rows"><li><span class="vb-bar" style="width:100%"></span><span class="vb-l">/</span><span class="vb-n">4,200</span><span class="vb-p">27%</span></li><li><span class="vb-bar" style="width:50%"></span><span class="vb-l">/about</span><span class="vb-n">2,100</span><span class="vb-p">14%</span></li><li><span class="vb-bar" style="width:43%"></span><span class="vb-l">/contact</span><span class="vb-n">1,800</span><span class="vb-p">12%</span></li><li><span class="vb-bar" style="width:36%"></span><span class="vb-l">/products</span><span class="vb-n">1,500</span><span class="vb-p">10%</span></li><li><span class="vb-bar" style="width:29%"></span><span class="vb-l">/blog</span><span class="vb-n">1,200</span><span class="vb-p">8%</span></li><li><span class="vb-bar" style="width:23%"></span><span class="vb-l">/pricing</span><span class="vb-n">980</span><span class="vb-p">6%</span></li></ul></section>
+</div></div></div><div><p class="dev-label">Desktop</p><div class="dev"><div class="vb">
+  <header class="vb-top"><div class="vb-site">example.com <span class="vb-caret">▾</span></div><button class="vb-exp">Export</button></header>
+  <nav class="vb-range"><a>Today</a><a>7 days</a><a class="on">30 days</a><a>All</a></nav>
+  <div class="vb-kpis">
+    <div class="vb-kpi"><div class="vb-k">Pageviews</div><div class="vb-v">15,420</div><div class="vb-d down">▼ 1.1% <span>vs prior</span></div></div>
+    <div class="vb-kpi"><div class="vb-k">Visitors</div><div class="vb-v">8,750</div><div class="vb-d">— <span>not comparable by day</span></div></div>
+    <div class="vb-kpi"><div class="vb-k">Pages / visitor</div><div class="vb-v">1.76</div><div class="vb-d">steady</div></div>
+    <div class="vb-kpi"><div class="vb-k">Today</div><div class="vb-v">428</div><div class="vb-d down">▼ 25% <span>vs yesterday</span></div></div>
+  </div>
+  <section class="vb-chart"><div class="vb-legend"><span class="pv">Pageviews</span><span class="vi">Visitors</span></div>
+    <svg viewBox="0 0 640 180" width="100%" height="180" preserveAspectRatio="none" aria-label="Daily pageviews and visitors, Jan 1 to Jan 31"><line x1="0" x2="640" y1="45" y2="45" stroke="#edf2f7"/><line x1="0" x2="640" y1="90" y2="90" stroke="#edf2f7"/><line x1="0" x2="640" y1="135" y2="135" stroke="#edf2f7"/><path d="M6.0,72.5 L26.9,64.6 L47.9,50.9 L68.8,18.4 L89.7,39.5 L110.7,33.5 L131.6,99.4 L152.5,84.9 L173.5,45.1 L194.4,25.3 L215.3,22.9 L236.3,36.4 L257.2,31.9 L278.1,92.8 L299.1,79.9 L320.0,43.8 L340.9,53.2 L361.9,34.5 L382.8,42.7 L403.7,49.8 L424.7,82.5 L445.6,87.3 L466.5,67.7 L487.5,19.2 L508.4,20.6 L529.3,56.7 L550.3,63.3 L571.2,89.4 L592.1,78.6 L613.1,23.5 L634.0,61.2 L634.0,180 L6.0,180 Z" fill="rgba(66,153,225,.16)"/><path d="M6.0,72.5 L26.9,64.6 L47.9,50.9 L68.8,18.4 L89.7,39.5 L110.7,33.5 L131.6,99.4 L152.5,84.9 L173.5,45.1 L194.4,25.3 L215.3,22.9 L236.3,36.4 L257.2,31.9 L278.1,92.8 L299.1,79.9 L320.0,43.8 L340.9,53.2 L361.9,34.5 L382.8,42.7 L403.7,49.8 L424.7,82.5 L445.6,87.3 L466.5,67.7 L487.5,19.2 L508.4,20.6 L529.3,56.7 L550.3,63.3 L571.2,89.4 L592.1,78.6 L613.1,23.5 L634.0,61.2" fill="none" stroke="#2b6cb0" stroke-width="2.2" vector-effect="non-scaling-stroke"/><path d="M6.0,108.1 L26.9,102.8 L47.9,93.8 L68.8,72.8 L89.7,86.5 L110.7,82.8 L131.6,125.5 L152.5,116.0 L173.5,90.2 L194.4,77.2 L215.3,75.9 L236.3,84.6 L257.2,81.7 L278.1,121.3 L299.1,112.8 L320.0,89.4 L340.9,95.4 L361.9,83.3 L382.8,88.6 L403.7,93.3 L424.7,114.4 L445.6,117.6 L466.5,104.9 L487.5,73.3 L508.4,74.3 L529.3,97.8 L550.3,102.0 L571.2,118.9 L592.1,112.0 L613.1,76.2 L634.0,100.7" fill="none" stroke="#90cdf4" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><circle cx="634.0" cy="61.2" r="4" fill="#2b6cb0"/></svg>
+    <div class="vb-axis"><span>Jan 1</span><span>Jan 8</span><span>Jan 15</span><span>Jan 22</span><span>Jan 31</span></div>
+    <div class="vb-tip"><b>Wed, Jan 31</b> · 428 pageviews · 278 visitors</div></section>
+  <section class="vb-lists"><nav class="vb-tabs"><a class="on">Top pages</a><a>Referrers</a></nav><ul class="vb-rows"><li><span class="vb-bar" style="width:100%"></span><span class="vb-l">/</span><span class="vb-n">4,200</span><span class="vb-p">27%</span></li><li><span class="vb-bar" style="width:50%"></span><span class="vb-l">/about</span><span class="vb-n">2,100</span><span class="vb-p">14%</span></li><li><span class="vb-bar" style="width:43%"></span><span class="vb-l">/contact</span><span class="vb-n">1,800</span><span class="vb-p">12%</span></li><li><span class="vb-bar" style="width:36%"></span><span class="vb-l">/products</span><span class="vb-n">1,500</span><span class="vb-p">10%</span></li><li><span class="vb-bar" style="width:29%"></span><span class="vb-l">/blog</span><span class="vb-n">1,200</span><span class="vb-p">8%</span></li><li><span class="vb-bar" style="width:23%"></span><span class="vb-l">/pricing</span><span class="vb-n">980</span><span class="vb-p">6%</span></li></ul></section>
+</div></div></div></div></div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Instantly recognizable: range control, metrics with changes, one chart, then lists in tabs. Scales to many sites and ranges without new ideas.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>Generic, and changes vs the prior period need the daily series to cover both periods (fine for 7 and 30 days). Visitors per period can’t be summed from days, so its delta is left out.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>You want the safe, standard choice that power users and newcomers both accept.</p></div>
+      </div>
+    </section>
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">C</div>
+        <div class="variant-meta">
+          <h2>Questions</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> the non-technical owner: every card answers one question in words, with one small visual <b>·  Tradeoff</b> density: the longest scroll, and the least room for exact figures and exports</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant C · phone 390 px and desktop</div>
+        <div class="preview"><div class="dev-grid"><div><p class="dev-label">Phone</p><div class="dev"><div class="vc">
+  <header class="vc-top"><div class="vc-site">example.com</div><div class="vc-period">January 2024 ▾</div></header>
+  <section class="vc-card"><h3>How many people came?</h3><div class="vc-ans"><b>8,750</b> people</div><p>They opened <b>15,420</b> pages, about 1.8 each.</p></section>
+  <section class="vc-card"><h3>Is it growing?</h3><div class="vc-ans small">Holding steady</div><p>The last four weeks, in pageviews:</p><div class="vc-weeks"><div class="vc-wk"><div class="vc-wkbar" style="height:100%"></div><span>3,307</span><small>Jan 4–10</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:98%"></div><span>3,251</span><small>Jan 11–17</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:96%"></div><span>3,164</span><small>Jan 18–24</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:95%"></div><span>3,129</span><small>Jan 25–31</small></div></div></section>
+  <section class="vc-card"><h3>What did they read?</h3><ol class="vc-pages"><li><div class="vc-row"><span>/</span><b>4,200</b></div><div class="vc-track"><i style="width:100%"></i></div></li><li><div class="vc-row"><span>/about</span><b>2,100</b></div><div class="vc-track"><i style="width:50%"></i></div></li><li><div class="vc-row"><span>/contact</span><b>1,800</b></div><div class="vc-track"><i style="width:43%"></i></div></li><li><div class="vc-row"><span>/products</span><b>1,500</b></div><div class="vc-track"><i style="width:36%"></i></div></li><li><div class="vc-row"><span>/blog</span><b>1,200</b></div><div class="vc-track"><i style="width:29%"></i></div></li></ol><a class="vc-more">All pages</a></section>
+  <section class="vc-card"><h3>How did they find you?</h3>
+    <div class="vc-stack"><i class="d" style="width:40.9%"></i><i class="s" style="width:20.8%"></i><i class="o" style="width:30.0%"></i><i class="x" style="width:8.4%"></i></div>
+    <ul class="vc-key"><li><i class="d"></i>Came directly <b>41%</b></li><li><i class="s"></i>Search (Google) <b>21%</b></li><li><i class="o"></i>Social media <b>30%</b></li><li><i class="x"></i>Other sites <b>8%</b></li></ul></section>
+  <section class="vc-card"><h3>When do they come?</h3><div class="vc-ans small">Thursdays are busiest</div><div class="vc-wds"><div class="vc-wd"><div class="vc-wdbar" style="height:62%"></div><small>M</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:83%"></div><small>T</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:88%"></div><small>W</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:100%"></div><small>T</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:87%"></div><small>F</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:86%"></div><small>S</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:55%"></div><small>S</small></div></div><p class="vc-fine">Average pageviews per weekday. Weekends are quiet.</p></section>
+  <footer class="vc-foot"><a>⬇ Download this month</a></footer>
+</div></div></div><div><p class="dev-label">Desktop</p><div class="dev"><div class="vc">
+  <header class="vc-top"><div class="vc-site">example.com</div><div class="vc-period">January 2024 ▾</div></header>
+  <section class="vc-card"><h3>How many people came?</h3><div class="vc-ans"><b>8,750</b> people</div><p>They opened <b>15,420</b> pages, about 1.8 each.</p></section>
+  <section class="vc-card"><h3>Is it growing?</h3><div class="vc-ans small">Holding steady</div><p>The last four weeks, in pageviews:</p><div class="vc-weeks"><div class="vc-wk"><div class="vc-wkbar" style="height:100%"></div><span>3,307</span><small>Jan 4–10</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:98%"></div><span>3,251</span><small>Jan 11–17</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:96%"></div><span>3,164</span><small>Jan 18–24</small></div><div class="vc-wk"><div class="vc-wkbar" style="height:95%"></div><span>3,129</span><small>Jan 25–31</small></div></div></section>
+  <section class="vc-card"><h3>What did they read?</h3><ol class="vc-pages"><li><div class="vc-row"><span>/</span><b>4,200</b></div><div class="vc-track"><i style="width:100%"></i></div></li><li><div class="vc-row"><span>/about</span><b>2,100</b></div><div class="vc-track"><i style="width:50%"></i></div></li><li><div class="vc-row"><span>/contact</span><b>1,800</b></div><div class="vc-track"><i style="width:43%"></i></div></li><li><div class="vc-row"><span>/products</span><b>1,500</b></div><div class="vc-track"><i style="width:36%"></i></div></li><li><div class="vc-row"><span>/blog</span><b>1,200</b></div><div class="vc-track"><i style="width:29%"></i></div></li></ol><a class="vc-more">All pages</a></section>
+  <section class="vc-card"><h3>How did they find you?</h3>
+    <div class="vc-stack"><i class="d" style="width:40.9%"></i><i class="s" style="width:20.8%"></i><i class="o" style="width:30.0%"></i><i class="x" style="width:8.4%"></i></div>
+    <ul class="vc-key"><li><i class="d"></i>Came directly <b>41%</b></li><li><i class="s"></i>Search (Google) <b>21%</b></li><li><i class="o"></i>Social media <b>30%</b></li><li><i class="x"></i>Other sites <b>8%</b></li></ul></section>
+  <section class="vc-card"><h3>When do they come?</h3><div class="vc-ans small">Thursdays are busiest</div><div class="vc-wds"><div class="vc-wd"><div class="vc-wdbar" style="height:62%"></div><small>M</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:83%"></div><small>T</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:88%"></div><small>W</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:100%"></div><small>T</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:87%"></div><small>F</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:86%"></div><small>S</small></div><div class="vc-wd"><div class="vc-wdbar" style="height:55%"></div><small>S</small></div></div><p class="vc-fine">Average pageviews per weekday. Weekends are quiet.</p></section>
+  <footer class="vc-foot"><a>⬇ Download this month</a></footer>
+</div></div></div></div></div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Matches the user guide’s language one-to-one, works beautifully on a phone, and adds two answers the data already supports: weekly growth and the weekday rhythm.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>“How did they find you?” needs a small built-in list that sorts referrer domains into search / social / other; that list is new (a few dozen domains).</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>Metrona is mainly for people who run a site but don’t do analytics, and the phone is where they’ll look.</p></div>
+      </div>
+    </section>
+    <section class="variant">
+      <div class="variant-head">
+        <div class="variant-letter">D</div>
+        <div class="variant-meta">
+          <h2>Report sheet</h2>
+          <p class="variant-tradeoff"><b>Optimizes for</b> density and exports: everything on one screen, numbers in tables, CSV at hand <b>·  Tradeoff</b> approachability: dense type and a calendar heatmap can intimidate a first-time owner</p>
+        </div>
+      </div>
+      <div class="preview-frame">
+        <div class="preview-frame-bar">Variant D · phone 390 px and desktop</div>
+        <div class="preview"><div class="dev-grid"><div><p class="dev-label">Phone</p><div class="dev"><div class="vd">
+  <header class="vd-top"><div><b>example.com</b> · Jan 1 – Jan 31, 2024</div><div class="vd-actions"><button>Range</button><button class="pri">Export CSV</button></div></header>
+  <div class="vd-strip">
+    <div><small>Pageviews</small><b>15,420</b></div><div><small>Visitors</small><b>8,750</b></div><div><small>Per visitor</small><b>1.76</b></div><div><small>Direct</small><b>41%</b></div><div><small>Best day</small><b>Jan 4 · 590</b></div><div><small>Today</small><b>428 <em>−25%</em></b></div>
+  </div>
+  <section class="vd-cal"><div class="vd-h">Pageviews by day</div><div class="vd-wdh"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="vd-grid"><i class="vd-c l1" title="Jan 1: 385"><span>1</span></i><i class="vd-c l2" title="Jan 2: 415"><span>2</span></i><i class="vd-c l2" title="Jan 3: 467"><span>3</span></i><i class="vd-c l4" title="Jan 4: 590"><span>4</span></i><i class="vd-c l3" title="Jan 5: 510"><span>5</span></i><i class="vd-c l4" title="Jan 6: 533"><span>6</span></i><i class="vd-c l0" title="Jan 7: 283"><span>7</span></i><i class="vd-c l0" title="Jan 8: 338"><span>8</span></i><i class="vd-c l3" title="Jan 9: 489"><span>9</span></i><i class="vd-c l4" title="Jan 10: 564"><span>10</span></i><i class="vd-c l4" title="Jan 11: 573"><span>11</span></i><i class="vd-c l3" title="Jan 12: 522"><span>12</span></i><i class="vd-c l4" title="Jan 13: 539"><span>13</span></i><i class="vd-c l0" title="Jan 14: 308"><span>14</span></i><i class="vd-c l1" title="Jan 15: 357"><span>15</span></i><i class="vd-c l3" title="Jan 16: 494"><span>16</span></i><i class="vd-c l2" title="Jan 17: 458"><span>17</span></i><i class="vd-c l4" title="Jan 18: 529"><span>18</span></i><i class="vd-c l3" title="Jan 19: 498"><span>19</span></i><i class="vd-c l3" title="Jan 20: 471"><span>20</span></i><i class="vd-c l1" title="Jan 21: 347"><span>21</span></i><i class="vd-c l0" title="Jan 22: 329"><span>22</span></i><i class="vd-c l1" title="Jan 23: 403"><span>23</span></i><i class="vd-c l4" title="Jan 24: 587"><span>24</span></i><i class="vd-c l4" title="Jan 25: 582"><span>25</span></i><i class="vd-c l2" title="Jan 26: 445"><span>26</span></i><i class="vd-c l2" title="Jan 27: 420"><span>27</span></i><i class="vd-c l0" title="Jan 28: 321"><span>28</span></i><i class="vd-c l1" title="Jan 29: 362"><span>29</span></i><i class="vd-c l4" title="Jan 30: 571"><span>30</span></i><i class="vd-c l2" title="Jan 31: 428"><span>31</span></i></div><div class="vd-scale">fewer <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> more</div></section>
+  <div class="vd-tables">
+    <section><div class="vd-h">Top pages <a>CSV</a></div><table><thead><tr><th>Page</th><th>Views</th><th>Visitors</th><th>Share</th></tr></thead><tbody><tr><td class="vd-name">/</td><td>4,200</td><td>2,800</td><td class="vd-sh"><span><i style="width:100%"></i></span>27.2%</td></tr><tr><td class="vd-name">/about</td><td>2,100</td><td>1,650</td><td class="vd-sh"><span><i style="width:50%"></i></span>13.6%</td></tr><tr><td class="vd-name">/contact</td><td>1,800</td><td>1,200</td><td class="vd-sh"><span><i style="width:43%"></i></span>11.7%</td></tr><tr><td class="vd-name">/products</td><td>1,500</td><td>980</td><td class="vd-sh"><span><i style="width:36%"></i></span>9.7%</td></tr><tr><td class="vd-name">/blog</td><td>1,200</td><td>850</td><td class="vd-sh"><span><i style="width:29%"></i></span>7.8%</td></tr><tr><td class="vd-name">/pricing</td><td>980</td><td>720</td><td class="vd-sh"><span><i style="width:23%"></i></span>6.4%</td></tr><tr><td class="vd-name">/features</td><td>850</td><td>600</td><td class="vd-sh"><span><i style="width:20%"></i></span>5.5%</td></tr><tr><td class="vd-name">/support</td><td>720</td><td>480</td><td class="vd-sh"><span><i style="width:17%"></i></span>4.7%</td></tr></tbody></table></section>
+    <section><div class="vd-h">Referrers <a>CSV</a></div><table><thead><tr><th>Site</th><th>Visits</th><th>Visitors</th><th>Share</th></tr></thead><tbody><tr><td class="vd-name">google.com</td><td>3,200</td><td>2,100</td><td class="vd-sh"><span><i style="width:100%"></i></span>35.1%</td></tr><tr><td class="vd-name">facebook.com</td><td>1,800</td><td>1,200</td><td class="vd-sh"><span><i style="width:56%"></i></span>19.7%</td></tr><tr><td class="vd-name">twitter.com</td><td>1,200</td><td>850</td><td class="vd-sh"><span><i style="width:38%"></i></span>13.2%</td></tr><tr><td class="vd-name">linkedin.com</td><td>980</td><td>720</td><td class="vd-sh"><span><i style="width:31%"></i></span>10.7%</td></tr><tr><td class="vd-name">reddit.com</td><td>650</td><td>480</td><td class="vd-sh"><span><i style="width:20%"></i></span>7.1%</td></tr><tr><td class="vd-name">github.com</td><td>520</td><td>380</td><td class="vd-sh"><span><i style="width:16%"></i></span>5.7%</td></tr><tr><td class="vd-name">stackoverflow.com</td><td>420</td><td>320</td><td class="vd-sh"><span><i style="width:13%"></i></span>4.6%</td></tr><tr><td class="vd-name">medium.com</td><td>350</td><td>280</td><td class="vd-sh"><span><i style="width:11%"></i></span>3.8%</td></tr></tbody></table></section>
+  </div>
+</div></div></div><div><p class="dev-label">Desktop</p><div class="dev"><div class="vd">
+  <header class="vd-top"><div><b>example.com</b> · Jan 1 – Jan 31, 2024</div><div class="vd-actions"><button>Range</button><button class="pri">Export CSV</button></div></header>
+  <div class="vd-strip">
+    <div><small>Pageviews</small><b>15,420</b></div><div><small>Visitors</small><b>8,750</b></div><div><small>Per visitor</small><b>1.76</b></div><div><small>Direct</small><b>41%</b></div><div><small>Best day</small><b>Jan 4 · 590</b></div><div><small>Today</small><b>428 <em>−25%</em></b></div>
+  </div>
+  <section class="vd-cal"><div class="vd-h">Pageviews by day</div><div class="vd-wdh"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="vd-grid"><i class="vd-c l1" title="Jan 1: 385"><span>1</span></i><i class="vd-c l2" title="Jan 2: 415"><span>2</span></i><i class="vd-c l2" title="Jan 3: 467"><span>3</span></i><i class="vd-c l4" title="Jan 4: 590"><span>4</span></i><i class="vd-c l3" title="Jan 5: 510"><span>5</span></i><i class="vd-c l4" title="Jan 6: 533"><span>6</span></i><i class="vd-c l0" title="Jan 7: 283"><span>7</span></i><i class="vd-c l0" title="Jan 8: 338"><span>8</span></i><i class="vd-c l3" title="Jan 9: 489"><span>9</span></i><i class="vd-c l4" title="Jan 10: 564"><span>10</span></i><i class="vd-c l4" title="Jan 11: 573"><span>11</span></i><i class="vd-c l3" title="Jan 12: 522"><span>12</span></i><i class="vd-c l4" title="Jan 13: 539"><span>13</span></i><i class="vd-c l0" title="Jan 14: 308"><span>14</span></i><i class="vd-c l1" title="Jan 15: 357"><span>15</span></i><i class="vd-c l3" title="Jan 16: 494"><span>16</span></i><i class="vd-c l2" title="Jan 17: 458"><span>17</span></i><i class="vd-c l4" title="Jan 18: 529"><span>18</span></i><i class="vd-c l3" title="Jan 19: 498"><span>19</span></i><i class="vd-c l3" title="Jan 20: 471"><span>20</span></i><i class="vd-c l1" title="Jan 21: 347"><span>21</span></i><i class="vd-c l0" title="Jan 22: 329"><span>22</span></i><i class="vd-c l1" title="Jan 23: 403"><span>23</span></i><i class="vd-c l4" title="Jan 24: 587"><span>24</span></i><i class="vd-c l4" title="Jan 25: 582"><span>25</span></i><i class="vd-c l2" title="Jan 26: 445"><span>26</span></i><i class="vd-c l2" title="Jan 27: 420"><span>27</span></i><i class="vd-c l0" title="Jan 28: 321"><span>28</span></i><i class="vd-c l1" title="Jan 29: 362"><span>29</span></i><i class="vd-c l4" title="Jan 30: 571"><span>30</span></i><i class="vd-c l2" title="Jan 31: 428"><span>31</span></i></div><div class="vd-scale">fewer <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> more</div></section>
+  <div class="vd-tables">
+    <section><div class="vd-h">Top pages <a>CSV</a></div><table><thead><tr><th>Page</th><th>Views</th><th>Visitors</th><th>Share</th></tr></thead><tbody><tr><td class="vd-name">/</td><td>4,200</td><td>2,800</td><td class="vd-sh"><span><i style="width:100%"></i></span>27.2%</td></tr><tr><td class="vd-name">/about</td><td>2,100</td><td>1,650</td><td class="vd-sh"><span><i style="width:50%"></i></span>13.6%</td></tr><tr><td class="vd-name">/contact</td><td>1,800</td><td>1,200</td><td class="vd-sh"><span><i style="width:43%"></i></span>11.7%</td></tr><tr><td class="vd-name">/products</td><td>1,500</td><td>980</td><td class="vd-sh"><span><i style="width:36%"></i></span>9.7%</td></tr><tr><td class="vd-name">/blog</td><td>1,200</td><td>850</td><td class="vd-sh"><span><i style="width:29%"></i></span>7.8%</td></tr><tr><td class="vd-name">/pricing</td><td>980</td><td>720</td><td class="vd-sh"><span><i style="width:23%"></i></span>6.4%</td></tr><tr><td class="vd-name">/features</td><td>850</td><td>600</td><td class="vd-sh"><span><i style="width:20%"></i></span>5.5%</td></tr><tr><td class="vd-name">/support</td><td>720</td><td>480</td><td class="vd-sh"><span><i style="width:17%"></i></span>4.7%</td></tr></tbody></table></section>
+    <section><div class="vd-h">Referrers <a>CSV</a></div><table><thead><tr><th>Site</th><th>Visits</th><th>Visitors</th><th>Share</th></tr></thead><tbody><tr><td class="vd-name">google.com</td><td>3,200</td><td>2,100</td><td class="vd-sh"><span><i style="width:100%"></i></span>35.1%</td></tr><tr><td class="vd-name">facebook.com</td><td>1,800</td><td>1,200</td><td class="vd-sh"><span><i style="width:56%"></i></span>19.7%</td></tr><tr><td class="vd-name">twitter.com</td><td>1,200</td><td>850</td><td class="vd-sh"><span><i style="width:38%"></i></span>13.2%</td></tr><tr><td class="vd-name">linkedin.com</td><td>980</td><td>720</td><td class="vd-sh"><span><i style="width:31%"></i></span>10.7%</td></tr><tr><td class="vd-name">reddit.com</td><td>650</td><td>480</td><td class="vd-sh"><span><i style="width:20%"></i></span>7.1%</td></tr><tr><td class="vd-name">github.com</td><td>520</td><td>380</td><td class="vd-sh"><span><i style="width:16%"></i></span>5.7%</td></tr><tr><td class="vd-name">stackoverflow.com</td><td>420</td><td>320</td><td class="vd-sh"><span><i style="width:13%"></i></span>4.6%</td></tr><tr><td class="vd-name">medium.com</td><td>350</td><td>280</td><td class="vd-sh"><span><i style="width:11%"></i></span>3.8%</td></tr></tbody></table></section>
+  </div>
+</div></div></div></div></div>
+      </div>
+      <div class="variant-analysis">
+        <div class="analysis-block"><h4>What works</h4><p>Most information per screen; the calendar shows weekly rhythm and spikes at a glance; per-table CSV fits people who paste into spreadsheets.</p></div>
+        <div class="analysis-block is-risk"><h4>What risks</h4><p>Small text on phones; tables need care at 375 px (names truncate). Looks like a tool for analysts, not a note for owners.</p></div>
+        <div class="analysis-block is-pick"><h4>Pick this if</h4><p>The people reading it are agencies, developers or numbers-minded owners comparing figures.</p></div>
+      </div>
+    </section>
+    <section class="decision">
+      <h3>How to pick a direction</h3>
+      <p class="decision-sub">Any of them can be the one UI for the live dashboard, the static /stats/ pages and embeds. Ideas can also be combined, e.g. A’s sentence on top of B.</p>
+      <div class="decision-grid"><div class="decision-cell"><b>A · Morning paper →</b><span>if your readers are mostly site owners who glance once a day and want to know if things are fine.</span></div><div class="decision-cell"><b>B · Trend-first →</b><span>if you want the safe, standard choice that power users and newcomers both accept.</span></div><div class="decision-cell"><b>C · Questions →</b><span>if Metrona is mainly for people who run a site but don’t do analytics, and the phone is where they’ll look.</span></div><div class="decision-cell"><b>D · Report sheet →</b><span>if the people reading it are agencies, developers or numbers-minded owners comparing figures.</span></div></div>
+    </section>
+
+  </main>
+</body>
+</html>

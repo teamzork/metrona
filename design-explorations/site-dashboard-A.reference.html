@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site dashboard A — reference</title><style>body{margin:0;background:#f7fafc}
+.dev-grid{display:grid;grid-template-columns:390px 1fr;gap:20px;padding:20px;background:#f7fafc;align-items:start}
+.dev{container-type:inline-size;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden}
+.dev-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#718096;font-weight:600;margin:0 0 8px 2px}
+@media (max-width:1100px){.dev-grid{grid-template-columns:1fr}}
+.va,.vb,.vc,.vd{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;color:#1a202c;font-size:15px;line-height:1.45}
+.va a,.vb a,.vc a,.vd a{color:#2b6cb0;text-decoration:none;cursor:pointer}
+/* A */
+.va{padding:20px 18px 18px}
+.va-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.va-site{font-weight:700;font-size:17px}.va-upd{font-size:12px;color:#718096}
+.va-range{font:inherit;font-size:13px;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;color:#4a5568}
+.va-lede{font-size:21px;line-height:1.4;margin:18px 0 20px;color:#2d3748;letter-spacing:-.01em}
+.va-lede b{color:#1a202c}
+.va-grid{display:grid;gap:12px}
+.va-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px}
+.va-card h3{font-size:13px;margin:0 0 8px;color:#4a5568;font-weight:600}
+.va-k{font-size:12px;color:#718096;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.va-num{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.va-sub{font-size:13px;color:#4a5568;margin-bottom:10px}
+.va-axis{display:flex;justify-content:space-between;font-size:11px;color:#a0aec0;margin-top:2px}
+.va-list{list-style:none;margin:0;padding:0}
+.va-list li{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #edf2f7;font-size:14px}
+.va-list li:first-child{border-top:0}
+.va-path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.va-n{font-variant-numeric:tabular-nums;color:#4a5568}
+.va-note{font-size:13px;color:#4a5568;margin:0 0 6px}
+.va-more{display:inline-block;font-size:13px;margin-top:8px}
+.va-foot{margin-top:16px;font-size:13px;color:#718096}
+@container (min-width:600px){.va{padding:32px 36px}.va-lede{font-size:26px;max-width:760px}.va-grid{grid-template-columns:1.2fr 1fr 1fr}}
+/* B */
+.vb{padding:14px 16px 18px}
+.vb-top{display:flex;justify-content:space-between;align-items:center}
+.vb-site{font-weight:700;font-size:16px}.vb-caret{color:#a0aec0;font-size:12px}
+.vb-exp{font:inherit;font-size:13px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:6px 12px}
+.vb-range{display:flex;background:#edf2f7;border-radius:10px;padding:3px;margin:12px 0 14px}
+.vb-range a{flex:1;text-align:center;font-size:13px;padding:7px 0;border-radius:8px;color:#4a5568}
+.vb-range a.on{background:#fff;color:#1a202c;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.vb-kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e2e8f0;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.vb-kpi{background:#fff;padding:10px 12px}
+.vb-k{font-size:12px;color:#718096}.vb-v{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vb-d{font-size:12px;color:#718096}.vb-d.down{color:#c05621}.vb-d span{color:#a0aec0}
+.vb-chart{margin:14px 0;position:relative}
+.vb-legend{display:flex;gap:14px;font-size:12px;color:#4a5568;margin-bottom:6px}
+.vb-legend span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:#2b6cb0}
+.vb-legend .vi::before{background:#90cdf4}
+.vb-axis{display:flex;justify-content:space-between;font-size:11px;color:#a0aec0}
+.vb-tip{font-size:12px;color:#4a5568;margin-top:6px}
+.vb-tabs{display:flex;gap:18px;border-bottom:1px solid #e2e8f0;margin-bottom:6px}
+.vb-tabs a{padding:8px 0;font-size:14px;color:#718096}.vb-tabs a.on{color:#1a202c;font-weight:600;box-shadow:inset 0 -2px #2b6cb0}
+.vb-rows{list-style:none;margin:0;padding:0}
+.vb-rows li{position:relative;display:grid;grid-template-columns:1fr auto 42px;gap:8px;padding:7px 8px;font-size:14px}
+.vb-bar{position:absolute;inset:3px auto 3px 0;background:#ebf4fb;border-radius:6px;z-index:0}
+.vb-l,.vb-n,.vb-p{position:relative}.vb-l{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.vb-n{font-variant-numeric:tabular-nums;font-weight:600}.vb-p{color:#718096;text-align:right;font-size:12px}
+@container (min-width:600px){.vb{padding:22px 28px}.vb-kpis{grid-template-columns:repeat(4,1fr)}.vb-range{max-width:360px}.vb-chart svg{height:240px}}
+/* C */
+.vc{padding:16px;background:#f7fafc}
+.vc-top{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 12px}
+.vc-site{font-weight:700;font-size:17px}.vc-period{font-size:13px;color:#2b6cb0;font-weight:600}
+.vc-card{background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:10px;box-shadow:0 1px 2px rgba(26,32,44,.05)}
+.vc-card h3{margin:0 0 4px;font-size:14px;color:#718096;font-weight:600}
+.vc-ans{font-size:30px;font-weight:750;letter-spacing:-.02em;line-height:1.15}.vc-ans b{font-weight:800}
+.vc-ans.small{font-size:22px}
+.vc-card p{margin:4px 0 8px;font-size:14px;color:#4a5568}
+.vc-weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:120px;align-items:end}
+.vc-wk{display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:12px;text-align:center}
+.vc-wkbar{background:#90cdf4;border-radius:6px 6px 2px 2px;margin-bottom:4px}
+.vc-wk:last-child .vc-wkbar{background:#2b6cb0}
+.vc-wk small{color:#a0aec0;font-size:10px}
+.vc-pages{list-style:none;padding:0;margin:6px 0}
+.vc-pages li{margin:8px 0}.vc-row{display:flex;justify-content:space-between;font-size:14px}
+.vc-row span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.vc-track{height:6px;background:#edf2f7;border-radius:4px;margin-top:4px}.vc-track i{display:block;height:100%;background:#4299e1;border-radius:4px}
+.vc-more{font-size:13px;font-weight:600}
+.vc-stack{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 10px}
+.vc-stack i,.vc-key i{display:block}.d{background:#2b6cb0}.s{background:#4299e1}.o{background:#90cdf4}.x{background:#cbd5e0}
+.vc-key{list-style:none;padding:0;margin:0;font-size:14px}.vc-key li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.vc-key li i{width:10px;height:10px;border-radius:3px}.vc-key b{margin-left:auto;font-variant-numeric:tabular-nums}
+.vc-wds{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:80px;align-items:end;margin-top:8px}
+.vc-wd{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.vc-wdbar{background:#90cdf4;border-radius:5px 5px 2px 2px}.vc-wd:nth-child(4) .vc-wdbar{background:#2b6cb0}
+.vc-wd small{font-size:11px;color:#718096;margin-top:3px}.vc-fine{font-size:12px!important;color:#718096!important}
+.vc-foot{text-align:center;padding:8px 0 2px;font-size:14px}
+@container (min-width:600px){.vc{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.vc-top,.vc-foot{grid-column:1/-1}.vc-card{margin:0}}
+/* D */
+.vd{padding:12px 12px 16px;font-size:13px}
+.vd-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#4a5568}
+.vd-top b{color:#1a202c}
+.vd-actions{display:flex;gap:6px}.vd-actions button{font:inherit;font-size:12px;border:1px solid #cbd5e0;border-radius:6px;background:#fff;padding:5px 10px}
+.vd-actions .pri{background:#2b6cb0;border-color:#2b6cb0;color:#fff}
+.vd-strip{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #e2e8f0;border-radius:8px;margin:10px 0;overflow:hidden}
+.vd-strip div{padding:8px 10px;border-right:1px solid #edf2f7;border-bottom:1px solid #edf2f7}
+.vd-strip small{display:block;color:#718096;font-size:11px}.vd-strip b{font-size:16px;font-variant-numeric:tabular-nums}.vd-strip em{font-style:normal;color:#c05621;font-size:12px;font-weight:600}
+.vd-h{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4a5568;margin:4px 0 6px;display:flex;justify-content:space-between}
+.vd-h a{font-weight:600;text-transform:none;letter-spacing:0}
+.vd-cal{border:1px solid #e2e8f0;border-radius:8px;padding:10px}
+.vd-wdh,.vd-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.vd-wdh span{font-size:10px;color:#a0aec0;text-align:center}
+.vd-c{display:block;aspect-ratio:1.6;border-radius:4px;position:relative}.vd-c span{position:absolute;left:4px;top:2px;font-size:9px;font-style:normal;color:rgba(26,32,44,.55)}
+.l0{background:#edf2f7}.l1{background:#c3dafe}.l2{background:#90cdf4}.l3{background:#4299e1}.l4{background:#2b6cb0}
+.l3 span,.l4 span{color:rgba(255,255,255,.85)!important}
+.vd-scale{display:flex;align-items:center;gap:3px;justify-content:flex-end;font-size:10px;color:#a0aec0;margin-top:6px}.vd-scale i{width:10px;height:10px;border-radius:2px}
+.vd-tables{display:grid;gap:10px;margin-top:10px}
+.vd table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.vd th{text-align:left;font-size:11px;color:#718096;font-weight:600;border-bottom:1px solid #e2e8f0;padding:4px}
+.vd td{padding:5px 4px;border-bottom:1px solid #edf2f7}
+.vd-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vd-sh{white-space:nowrap;color:#4a5568}.vd-sh span{display:inline-block;width:34px;height:6px;background:#edf2f7;border-radius:3px;margin-right:5px;vertical-align:middle}.vd-sh i{display:block;height:100%;background:#4299e1;border-radius:3px}
+@container (min-width:600px){.vd{padding:18px 22px}.vd-strip{grid-template-columns:repeat(6,1fr)}.vd-tables{grid-template-columns:1fr 1fr}.vd-cal{max-width:420px}}
+</style></head><body><div class="dev-grid"><div><p class="dev-label">Phone</p><div class="dev"><div class="va">
+  <header class="va-top"><div><div class="va-site">example.com</div><div class="va-upd">Updated Jan 31, 4:43 PM</div></div><button class="va-range">This week ▾</button></header>
+  <p class="va-lede"><b>428 pageviews today</b> from 278 people. This week is <b>about the same as last week</b> (3,129 pageviews, 1% fewer). Your busiest day this month was Thursday, Jan 4.</p>
+  <div class="va-grid">
+    <section class="va-card va-big"><div class="va-k">This month</div><div class="va-num">15,420</div><div class="va-sub">pageviews from <b>8,750</b> visitors</div><svg viewBox="0 0 300 56" width="100%" height="56" preserveAspectRatio="none" aria-hidden="true"><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8 L296.0,56 L4.0,56 Z" fill="rgba(66,153,225,.14)"/><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8" fill="none" stroke="#2b6cb0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="va-axis"><span>Jan 1</span><span>Jan 31</span></div></section>
+    <section class="va-card"><h3>What people read</h3><ol class="va-list"><li><span class="va-path">/</span><span class="va-n">4,200</span></li><li><span class="va-path">/about</span><span class="va-n">2,100</span></li><li><span class="va-path">/contact</span><span class="va-n">1,800</span></li><li><span class="va-path">/products</span><span class="va-n">1,500</span></li><li><span class="va-path">/blog</span><span class="va-n">1,200</span></li></ol><a class="va-more">All 10 pages →</a></section>
+    <section class="va-card"><h3>How they found you</h3><p class="va-note"><b>6,300</b> came straight to the site (bookmarks, typed address, apps).</p><ol class="va-list"><li><span>google.com</span><span class="va-n">3,200</span></li><li><span>facebook.com</span><span class="va-n">1,800</span></li><li><span>twitter.com</span><span class="va-n">1,200</span></li><li><span>linkedin.com</span><span class="va-n">980</span></li></ol><a class="va-more">All 8 sites →</a></section>
+  </div>
+  <footer class="va-foot">Download as a spreadsheet: <a>Summary</a> · <a>Pages</a> · <a>Referrers</a> · <a>Days</a></footer>
+</div></div></div><div><p class="dev-label">Desktop</p><div class="dev"><div class="va">
+  <header class="va-top"><div><div class="va-site">example.com</div><div class="va-upd">Updated Jan 31, 4:43 PM</div></div><button class="va-range">This week ▾</button></header>
+  <p class="va-lede"><b>428 pageviews today</b> from 278 people. This week is <b>about the same as last week</b> (3,129 pageviews, 1% fewer). Your busiest day this month was Thursday, Jan 4.</p>
+  <div class="va-grid">
+    <section class="va-card va-big"><div class="va-k">This month</div><div class="va-num">15,420</div><div class="va-sub">pageviews from <b>8,750</b> visitors</div><svg viewBox="0 0 300 56" width="100%" height="56" preserveAspectRatio="none" aria-hidden="true"><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8 L296.0,56 L4.0,56 Z" fill="rgba(66,153,225,.14)"/><path d="M4.0,23.0 L13.7,20.7 L23.5,16.8 L33.2,7.6 L42.9,13.6 L52.7,11.8 L62.4,30.7 L72.1,26.5 L81.9,15.2 L91.6,9.5 L101.3,8.8 L111.1,12.7 L120.8,11.4 L130.5,28.8 L140.3,25.1 L150.0,14.8 L159.7,17.5 L169.5,12.2 L179.2,14.5 L188.9,16.5 L198.7,25.9 L208.4,27.2 L218.1,21.6 L227.9,7.8 L237.6,8.2 L247.3,18.5 L257.1,20.4 L266.8,27.8 L276.5,24.7 L286.3,9.0 L296.0,19.8" fill="none" stroke="#2b6cb0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="va-axis"><span>Jan 1</span><span>Jan 31</span></div></section>
+    <section class="va-card"><h3>What people read</h3><ol class="va-list"><li><span class="va-path">/</span><span class="va-n">4,200</span></li><li><span class="va-path">/about</span><span class="va-n">2,100</span></li><li><span class="va-path">/contact</span><span class="va-n">1,800</span></li><li><span class="va-path">/products</span><span class="va-n">1,500</span></li><li><span class="va-path">/blog</span><span class="va-n">1,200</span></li></ol><a class="va-more">All 10 pages →</a></section>
+    <section class="va-card"><h3>How they found you</h3><p class="va-note"><b>6,300</b> came straight to the site (bookmarks, typed address, apps).</p><ol class="va-list"><li><span>google.com</span><span class="va-n">3,200</span></li><li><span>facebook.com</span><span class="va-n">1,800</span></li><li><span>twitter.com</span><span class="va-n">1,200</span></li><li><span>linkedin.com</span><span class="va-n">980</span></li></ol><a class="va-more">All 8 sites →</a></section>
+  </div>
+  <footer class="va-foot">Download as a spreadsheet: <a>Summary</a> · <a>Pages</a> · <a>Referrers</a> · <a>Days</a></footer>
+</div></div></div></div></body></html>
