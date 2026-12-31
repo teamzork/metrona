@@ -592,7 +592,7 @@ class ConfigurationManager {
       if (typeof groups !== 'object' || groups === null || Array.isArray(groups)) {
         throw new Error('visitorGroups must be a set of options, or false');
       }
-      for (const key of ['ignoreAgents', 'forwardingHosts', 'referrerSpam']) {
+      for (const key of ['ignoreAgents', 'forwardingHosts', 'referrerSpam', 'siblingSites']) {
         if (groups[key] !== undefined && !texts(groups[key])) throw new Error(`visitorGroups.${key} must be a list of texts`);
       }
       if (groups.sitemap !== undefined && (typeof groups.sitemap !== 'string' || !groups.sitemap.startsWith('/'))) {

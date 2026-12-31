@@ -10,7 +10,7 @@ const hit = (ip, time, path, extra = {}) => ({ ip, userAgent: UA, timestamp: at(
 function sort(entries, options = {}) {
   const groups = new VisitorGroups({
     ownDomains: ['example.com'],
-    isPage: (e) => e.method === 'GET' && e.status < 400 && !/\.css$/.test(e.path),
+    isPage: (e) => e.method === 'GET' && e.status < 400 && !/\.(css|zip)$/.test(e.path),
     geo: { available: true, lookup: () => ({ countryCode: 'DE', country: 'Germany', region: 'Berlin', city: 'Berlin' }) },
     networks: { available: true, organisation: (ip) => (ip.startsWith('9.') ? 'Amazon.com, Inc.' : 'Home ISP') },
     ...options,
@@ -88,6 +88,36 @@ describe('robots', () => {
   });
   test('own monitors are ignored', () => expect(sort([hit('1.1.1.1', '10:00:00', '/', { userAgent: 'my-monitor/1' })], { ignoreAgents: ['my-monitor'] }).days).toEqual([]));
   test('botFilter: false sorts nothing out', () => expect(sort([hit('9.9.9.9', '10:00:00', '/', { userAgent: GPT })], { botFilter: false }).days[0].unsure.visits).toBe(1));
+});
+
+describe('downloads', () => {
+  const zip = (ip, time, extra) => hit(ip, time, '/app/App-1.0.zip', extra);
+  const APP = { userAgent: 'My%20App/12 CFNetwork/1568.200.51 Darwin/24.6.0' };
+  test('who took a file, and where they clicked', () => {
+    const [d] = sort([
+      zip('1.1.1.1', '10:00:00', { referrer: 'https://other.org/fonts/a/?q=private' }),
+      zip('1.1.1.2', '10:00:00', { referrer: 'https://stranger.net/secret/page' }),
+      zip('1.1.1.3', '10:00:00', own('/app')),
+      zip('1.1.1.4', '10:00:00'),
+      zip('1.1.1.5', '10:00:00', APP),
+      zip('1.1.1.6', '10:00:00', { userAgent: GPT }),
+      zip('9.9.9.9', '10:00:00', { referrer: 'https://other.org/' }),
+      zip('1.1.1.7', '10:00:00', { status: 404 }),
+      zip('1.1.1.8', '10:00:00', { method: 'HEAD' }),
+    ], { siblingSites: ['other.org'] }).days;
+    expect(d.downloads).toEqual({ '/app/App-1.0.zip': { people: 3, unsure: 1, apps: 1, robots: 2, from: { 'other.org/fonts/a': 1, 'stranger.net': 1, '/app': 1 } } });
+    expect(d.robots).toEqual({ ai_training: 1, script: 1 });
+    expect(d.people.visits + d.unsure.visits).toBe(0);
+  });
+  test('parts and repeats are one download, and the link is not lost', () => {
+    const [d] = sort([zip('1.1.1.1', '10:00:00', { status: 206 }), zip('1.1.1.1', '10:00:01', { status: 206, referrer: 'https://a.net/' }), zip('1.1.1.1', '10:00:02')]).days;
+    expect(d.downloads['/app/App-1.0.zip']).toEqual({ people: 1, unsure: 0, apps: 0, robots: 0, from: { 'a.net': 1 } });
+  });
+  test('taking everything is a robot, and a day without downloads says nothing', () => {
+    const [d] = sort(Array.from({ length: 31 }, (_, i) => hit('1.1.1.1', '10:00:00', `/a/${i}.zip`, { referrer: 'https://a.net/' }))).days;
+    expect(d.downloads['/a/0.zip']).toMatchObject({ people: 0, robots: 1 });
+    expect(sort([hit('1.1.1.1', '10:00:00', '/')]).days[0]).not.toHaveProperty('downloads');
+  });
 });
 
 describe('broken links', () => {
