@@ -27,7 +27,7 @@ const EXPLOIT = /\.(?:php\d?|env|aspx?|jsp|sql|git|cgi|bak|swp)\b|\/wp-|\/\.(?!w
 const PROBE = /\.(?:ya?ml|log|old|save|conf|prod|toml|py|orig|key|db|local|dev|gz|rtf|ini|zip|tar|rar)$|\/(?:admin|config|api|login|backup|debug|graphql|console|_next|swagger|\.well-known)\b/i;
 
 /** Files people fetch to keep. Never pages; counted on their own. */
-const DOWNLOAD = /\.(?:dmg|pkg|zip|exe|msi|apk|deb|rpm|iso|7z|rar|gz|epub)$/i;
+const DOWNLOAD_TYPES = ['dmg', 'pkg', 'zip', 'exe', 'msi', 'apk', 'deb', 'rpm', 'iso', '7z', 'rar', 'gz', 'epub'];
 /** Apps fetching their own updates: Apple's networking library names the app and says CFNetwork. */
 const APP_UPDATER = /\bCFNetwork\/|\bSparkle\/|^Homebrew\//;
 /** More different files than this in a day is a robot emptying the shelf. */
@@ -110,6 +110,7 @@ class VisitorGroups {
    * @param {string[]} [options.ignoreAgents] - Text in the user agent of your own monitors
    * @param {string[]} [options.forwardingHosts] - Domains that only redirect here
    * @param {string[]} [options.referrerSpam] - More hosts (or parts of one) to distrust
+   * @param {string[]} [options.downloadTypes] - More file endings that are downloads on this site, such as otf
    * @param {string[]} [options.siblingSites] - Your other sites: a download from one of their pages
    *   keeps the page's address, where any other site keeps only its name
    */
@@ -118,6 +119,8 @@ class VisitorGroups {
     this.own = (options.ownDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ''));
     this.ignore = (options.ignoreAgents || []).map((a) => a.toLowerCase());
     this.forwarding = (options.forwardingHosts || []).map((h) => h.toLowerCase());
+    const types = [...DOWNLOAD_TYPES, ...(options.downloadTypes || []).map((t) => t.toLowerCase().replace(/^\./, ''))];
+    this.isDownload = (page) => types.includes(/\.([a-z0-9]+)$/i.exec(page)?.[1].toLowerCase());
     this.siblings = (options.siblingSites || []).map((d) => String(d).toLowerCase().replace(/^www\./, ''));
     this.spam = [...REFERRER_SPAM, ...(options.referrerSpam || []).map((h) => h.toLowerCase())];
 
@@ -193,7 +196,7 @@ class VisitorGroups {
       if (!this.firstSeen.has(page) || t < this.firstSeen.get(page)) this.firstSeen.set(page, t);
       if (!(this.lastFound.get(page) >= t)) this.lastFound.set(page, t);
     }
-    if (entry.method === 'GET' && (entry.status === 200 || entry.status === 206) && DOWNLOAD.test(page)) {
+    if (entry.method === 'GET' && (entry.status === 200 || entry.status === 206) && this.isDownload(page)) {
       const updater = APP_UPDATER.test(entry.userAgent);
       this.downloads.push({ t, page, ip: entry.ip, agent: entry.userAgent, from: this.linkOf(entry.referrer), kind: updater ? 'apps' : robot ? 'robots' : null });
       // An app updating itself is no robot reading the site
