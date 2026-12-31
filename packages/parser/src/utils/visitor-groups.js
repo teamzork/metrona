@@ -26,6 +26,13 @@ const EXPLOIT = /\.(?:php\d?|env|aspx?|jsp|sql|git|cgi|bak|swp)\b|\/wp-|\/\.(?!w
 /** Often a scanner, but a real site may have them, so they only keep a missing page out of the broken links. */
 const PROBE = /\.(?:ya?ml|log|old|save|conf|prod|toml|py|orig|key|db|local|dev|gz|rtf|ini|zip|tar|rar)$|\/(?:admin|config|api|login|backup|debug|graphql|console|_next|swagger|\.well-known)\b/i;
 
+/** Files people fetch to keep. Never pages; counted on their own. */
+const DOWNLOAD = /\.(?:dmg|pkg|zip|exe|msi|apk|deb|rpm|iso|7z|rar|gz|epub)$/i;
+/** Apps fetching their own updates: Apple's networking library names the app and says CFNetwork. */
+const APP_UPDATER = /\bCFNetwork\/|\bSparkle\/|^Homebrew\//;
+/** More different files than this in a day is a robot emptying the shelf. */
+const MANY_DOWNLOADS = 30;
+
 /** Sites that send fake visits so their address shows up in reports like this one. */
 const REFERRER_SPAM = ['semalt.com', 'buttons-for-website.com', 'linksdirectory.', 'serpcraft.', 'universitas-brot'];
 
@@ -103,12 +110,15 @@ class VisitorGroups {
    * @param {string[]} [options.ignoreAgents] - Text in the user agent of your own monitors
    * @param {string[]} [options.forwardingHosts] - Domains that only redirect here
    * @param {string[]} [options.referrerSpam] - More hosts (or parts of one) to distrust
+   * @param {string[]} [options.siblingSites] - Your other sites: a download from one of their pages
+   *   keeps the page's address, where any other site keeps only its name
    */
   constructor(options) {
     this.options = options;
     this.own = (options.ownDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ''));
     this.ignore = (options.ignoreAgents || []).map((a) => a.toLowerCase());
     this.forwarding = (options.forwardingHosts || []).map((h) => h.toLowerCase());
+    this.siblings = (options.siblingSites || []).map((d) => String(d).toLowerCase().replace(/^www\./, ''));
     this.spam = [...REFERRER_SPAM, ...(options.referrerSpam || []).map((h) => h.toLowerCase())];
 
     this.agents = new Map(); // user agent → robot, null (reads like a browser) or 'ignore'
@@ -118,6 +128,7 @@ class VisitorGroups {
     this.browserPages = []; // pages opened by what reads like a browser
     this.browserOther = new Map(); // address → day → other requests
     this.confirms = [];
+    this.downloads = []; // { t, page, ip, agent, from, kind } where kind is 'robots', 'apps' or null (a browser)
     this.missing = []; // 404s by what reads like a browser: { t, page, from, ip }
     this.brokenPages = new Map();
     this.robotViews = new Map(); // page → views
@@ -182,6 +193,12 @@ class VisitorGroups {
       if (!this.firstSeen.has(page) || t < this.firstSeen.get(page)) this.firstSeen.set(page, t);
       if (!(this.lastFound.get(page) >= t)) this.lastFound.set(page, t);
     }
+    if (entry.method === 'GET' && (entry.status === 200 || entry.status === 206) && DOWNLOAD.test(page)) {
+      const updater = APP_UPDATER.test(entry.userAgent);
+      this.downloads.push({ t, page, ip: entry.ip, agent: entry.userAgent, from: this.linkOf(entry.referrer), kind: updater ? 'apps' : robot ? 'robots' : null });
+      // An app updating itself is no robot reading the site
+      if (updater) return;
+    }
     if (robot) {
       this.countRobot(day, robot, entry);
       if (opened) bump(this.robotViews, page);
@@ -231,6 +248,46 @@ class VisitorGroups {
     if (outside) bump(b.outside, outside);
   }
 
+  /** Where a download was started: a page of this site or a sibling, else the site's name. */
+  linkOf(referrer) {
+    const host = hostOf(referrer);
+    if (!host || this.isSpam(host)) return null;
+    const page = () => pageOf(referrer.replace(/^[a-z-]+:\/\/[^/]+/i, '') || '/');
+    if (this.isOwn(host)) return page();
+    return this.siblings.some((d) => host === d || host.endsWith(`.${d}`)) ? `${host}${page()}` : host;
+  }
+
+  /**
+   * Downloads per day and file. The same visitor fetching the same file again that day is one
+   * download: browsers ask twice, and download managers take a file in parts.
+   */
+  downloadDays(isScript) {
+    const files = new Map(); // visitor-day → the different files it took
+    const visitorDay = (d) => `${d.ip}\u0000${d.agent}\u0000${dayOf(d.t)}`;
+    for (const d of this.downloads) {
+      if (!files.has(visitorDay(d))) files.set(visitorDay(d), new Set());
+      files.get(visitorDay(d)).add(d.page);
+    }
+    const seen = new Set();
+    const days = new Map();
+    // One with a link first, so a repeat without it does not hide where the download came from
+    for (const d of [...this.downloads].sort((a, b) => (b.from !== null) - (a.from !== null) || a.t - b.t)) {
+      const key = `${visitorDay(d)}\u0000${d.page}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const automated = this.options.botFilter !== false && (isScript(d.ip) || files.get(visitorDay(d)).size > MANY_DOWNLOADS);
+      const kind = d.kind || (automated ? 'robots' : d.from ? 'people' : 'unsure');
+      const date = dayOf(d.t);
+      if (!days.has(date)) days.set(date, new Map());
+      const day = days.get(date);
+      if (!day.has(d.page)) day.set(d.page, { people: 0, unsure: 0, apps: 0, robots: 0, from: new Map() });
+      const file = day.get(d.page);
+      file[kind]++;
+      if (kind === 'people') bump(file.from, d.from);
+    }
+    return days;
+  }
+
   isSpam(host) {
     return this.spam.some((s) => host.includes(s));
   }
@@ -245,6 +302,7 @@ class VisitorGroups {
       return hosted.get(ip);
     };
     const isScript = (ip) => botFilter !== false && (this.scanners.has(ip) || fromHosting(ip));
+    this.downloaded = this.downloadDays(isScript);
     const calm = botFilter === false ? this.browserPages : dropAutomatedVisitors(this.browserPages, botFilter || {}).kept;
     const calmSet = new Set(calm);
 
@@ -377,6 +435,9 @@ class VisitorGroups {
         pages: Object.fromEntries(top(views, 500)),
         cities: Object.fromEntries(top(cities, 100)),
         key: keyNumbers(rows),
+        ...(this.downloaded.has(date) && {
+          downloads: Object.fromEntries([...this.downloaded.get(date)].slice(0, LIMITS.keyRows).map(([file, d]) => [file, { ...d, from: Object.fromEntries(top(d.from, 20)) }])),
+        }),
         visits: rows.slice(0, LIMITS.visitsPerDay),
       };
     });

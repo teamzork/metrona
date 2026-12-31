@@ -224,8 +224,15 @@ parserOptions:
     ignoreAgents: [my-uptime-check]     # your own monitors, counted nowhere in this file
     forwardingHosts: [old-name.example] # domains that only redirect here
     referrerSpam: [spam.example]        # added to the built-in list
+    siblingSites: [other.example]       # your other sites: downloads keep which of their pages led here
     visitDays: 90                       # how long single visits are kept
 ```
+
+Files such as `.zip` and `.dmg` are not pages but are counted as `downloads`, per day and file:
+`people` (came from a link), `unsure` (a browser without one), `apps` (an app updating itself) and
+`robots`. `from` says where people clicked: a page of this site, a page of a sibling site, or
+another site's name. The same visitor taking the same file twice in a day is one download, and a
+download counts when it starts: a log line does not say it finished.
 
 Metrona has no network of its own, so fetch the sitemap yourself, for example daily from cron.
 
