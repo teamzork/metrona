@@ -150,6 +150,46 @@ A pageview is a GET for a page (not an asset) answered 2xx or 3xx. Metrona then 
 The scheduler logs how many pageviews each rule left out. What stays is not proof of a person:
 scrapers that send one request each through home connections look like people in a log.
 
+## Confirming real browsers
+
+A log cannot tell a scraper that copies a browser's user agent from a person. A page can: a few
+lines of script tell the server that a browser showed it. Metrona then reports, next to its usual
+numbers and over the same span, how many visitors were confirmed that way. Nothing is stored in
+the browser and no cookie is sent.
+
+1. Set `parserOptions.confirmPath: /_m/v` for the site and restart the scheduler. Do this first:
+   without it, a GET to that address would count as a pageview.
+2. Answer the address in the web server, logged to the same access log as the pages:
+
+   ```nginx
+   location = /_m/v {
+       add_header Cache-Control "no-store" always;
+       return 204;
+   }
+   ```
+
+3. Put this on every page, at the end of the body:
+
+   ```html
+   <script>
+   (function () {
+     function confirm() { fetch('/_m/v', { method: 'POST', keepalive: true, credentials: 'omit' }).catch(function () {}); }
+     if (document.visibilityState === 'visible') return confirm();
+     document.addEventListener('visibilitychange', function seen() {
+       if (document.visibilityState !== 'visible') return;
+       document.removeEventListener('visibilitychange', seen);
+       confirm();
+     });
+   })();
+   </script>
+   ```
+
+A visitor (address + user agent) with one such request has that UTC day's pageviews confirmed.
+Only a POST answered 2xx counts. The dashboard file gains `confirmation`: `since`, `all` and
+`confirmed` totals, and confirmed `daily` rows, which are kept after the logs are gone. It is a
+second opinion, not a filter: the main numbers do not change. Scrapers that drive a full browser
+still pass; people without JavaScript, or whose address changes mid-visit, are not confirmed.
+
 ## Visits, devices and places
 
 Every run also works out, over the logs still on disk:

@@ -206,7 +206,12 @@ class YamlDatasetWriter {
 
       // Visits, entry/exit pages, technology and geography over the logs on disk (audience.js);
       // recomputed every run like topContent, so absent from datasets written before it existed
-      ...(analyticsData.audience ? { audience: analyticsData.audience } : {})
+      ...(analyticsData.audience ? { audience: analyticsData.audience } : {}),
+
+      // Pageviews a real browser vouched for (browser-confirm.js), only on sites whose pages do that
+      ...(analyticsData.confirmation
+        ? { confirmation: { ...analyticsData.confirmation, daily: this.normalizeTimeSeriesData(analyticsData.confirmation.daily) } }
+        : {})
     };
   }
 
@@ -325,6 +330,15 @@ class YamlDatasetWriter {
           }
         }
       });
+    }
+
+    // Confirmed days outlive the logs they came from, like the daily series
+    if (existingDataset.confirmation?.daily) {
+      if (mergedDataset.confirmation) {
+        mergedDataset.confirmation.daily = this.mergeTimeSeriesPeriod(existingDataset.confirmation.daily, mergedDataset.confirmation.daily);
+      } else {
+        mergedDataset.confirmation = existingDataset.confirmation;
+      }
     }
 
     // Update metadata with merge information

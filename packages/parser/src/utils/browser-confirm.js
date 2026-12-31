@@ -1,0 +1,78 @@
+/**
+ * @fileoverview Which pageviews came from a real browser that showed the page.
+ *
+ * A page can carry a few lines of script that POST to `parserOptions.confirmPath` once the page is
+ * visible (docs/setup.md has the script and the web server rule). A client that only downloads
+ * HTML never does. A visitor (address + user agent) who made that request confirms the pageviews
+ * they made the same UTC day. Only a POST answered 2xx confirms: crawlers that follow every URL
+ * they find in a script do it with GET.
+ */
+
+const { AnalyticsCalculator } = require('./analytics-calculator');
+
+/** A page opened just before midnight may be confirmed just after it. */
+const MIDNIGHT_GRACE_MS = 5 * 60 * 1000;
+
+const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+const keyOf = (e, ms) => `${e.ip}\u0000${e.userAgent}\u0000${dayOf(ms)}`;
+const timeOf = (e) => new Date(e.timestamp).getTime();
+
+/** @returns {boolean} Whether this request is for the confirm address (any method); never a pageview */
+function isConfirmRequest(entry, confirmPath) {
+  return Boolean(confirmPath) && String(entry.path).split('?')[0] === confirmPath;
+}
+
+/**
+ * @param {Array} pageviews - Pageviews that passed the bot filters
+ * @param {Array} requests - Every request for the confirm address
+ * @returns {{since: number, all: Array, confirmed: Array}|null} `since` is the first confirmation in
+ *   the logs; `all` is every pageview from then on, `confirmed` those a browser vouched for. Null
+ *   when nothing confirms (the script is not on the site yet).
+ */
+function splitConfirmed(pageviews, requests) {
+  const keys = new Set();
+  let since = Infinity;
+  for (const r of requests) {
+    if (r.method !== 'POST' || !(r.status >= 200 && r.status < 300)) continue;
+    const t = timeOf(r);
+    if (Number.isNaN(t)) continue;
+    since = Math.min(since, t);
+    keys.add(keyOf(r, t));
+    keys.add(keyOf(r, t - MIDNIGHT_GRACE_MS));
+  }
+  if (keys.size === 0) return null;
+  // The page itself was fetched a moment before it could confirm
+  const all = pageviews.filter((e) => timeOf(e) >= since - MIDNIGHT_GRACE_MS);
+  return { since, all, confirmed: all.filter((e) => keys.has(keyOf(e, timeOf(e)))) };
+}
+
+/**
+ * Both counts over the same span, for comparing them.
+ * @param {ReturnType<typeof splitConfirmed>} split
+ * @param {Object} calculatorOptions - The options the site's own calculator got
+ * @returns {Object|null}
+ */
+function confirmedAnalytics(split, calculatorOptions) {
+  if (!split) return null;
+  const noGeo = { available: false, lookup: () => null };
+  const count = (entries) => {
+    const calculator = new AnalyticsCalculator(calculatorOptions);
+    calculator.processBatch(entries);
+    const { visits, technology } = calculator.generateAudienceData(20, { geo: noGeo });
+    return {
+      totals: { pageviews: calculator.processedEntries.length, uniqueVisitors: calculator.uniqueVisitors.size, visits },
+      devices: technology.devices,
+      daily: calculator.generateTimeSeriesData('daily'),
+    };
+  };
+  const confirmed = count(split.confirmed);
+  const all = count(split.all);
+  return {
+    since: new Date(split.since).toISOString(),
+    all: { ...all.totals, devices: all.devices },
+    confirmed: { ...confirmed.totals, devices: confirmed.devices },
+    daily: confirmed.daily,
+  };
+}
+
+module.exports = { isConfirmRequest, splitConfirmed, confirmedAnalytics };

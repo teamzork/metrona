@@ -98,6 +98,24 @@ function toDashboardSchema(dataset) {
       };
     }
   }
+  if (dataset.confirmation) {
+    const c = dataset.confirmation;
+    const totals = (t) => ({
+      total_pageviews: t?.pageviews || 0,
+      unique_visitors: t?.uniqueVisitors || 0,
+      visits: t?.visits?.total || 0,
+      bounce_rate: t?.visits?.bounceRate || 0,
+      views_per_visit: t?.visits?.viewsPerVisit || 0,
+      avg_visit_duration_seconds: t?.visits?.avgDurationSeconds || 0,
+      devices: (t?.devices || []).map((d) => ({ name: d.name, visitors: d.visitors || 0, percentage: d.percentage || 0 })),
+    });
+    out.confirmation = {
+      since: isoOrNull(c.since),
+      all: totals(c.all),
+      confirmed: totals(c.confirmed),
+      daily: (c.daily?.buckets || []).map((b) => ({ date: bucketDate(b.timestamp), pageviews: b.pageviews || 0, unique_visitors: b.uniqueVisitors || 0 })),
+    };
+  }
   if (series.hourly?.buckets?.length) {
     out.time_series.hourly = series.hourly.buckets.map((b) => ({ date: b.timestamp, pageviews: b.pageviews || 0, unique_visitors: b.uniqueVisitors || 0 }));
   }
