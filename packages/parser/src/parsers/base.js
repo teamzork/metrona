@@ -57,7 +57,8 @@ class BaseParser {
       '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.woff', '.woff2',
       '.ttf', '.eot', '.otf', '.pdf', '.zip', '.tar', '.gz', '.mp4', '.mp3', '.avi',
       '.mov', '.wmv', '.flv', '.webm', '.ogg', '.wav', '.xml', '.txt', '.json',
-      '.mjs', '.map', '.wasm', '.whl', '.webp', '.avif', '.webmanifest', '.m4a', '.rss', '.atom'
+      '.mjs', '.map', '.wasm', '.whl', '.webp', '.avif', '.webmanifest', '.m4a', '.rss', '.atom',
+      '.dmg', '.pkg', '.exe', '.msi', '.apk', '.deb', '.rpm', '.iso', '.7z', '.rar', '.csv', '.epub'
     ];
     
     // Check if status code indicates a successful pageview
