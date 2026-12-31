@@ -25,20 +25,25 @@ function isConfirmRequest(entry, confirmPath) {
 /**
  * @param {Array} pageviews - Pageviews that passed the bot filters
  * @param {Array} requests - Every request for the confirm address
- * @returns {{since: number, all: Array, confirmed: Array}|null} `since` is the first confirmation in
- *   the logs; `all` is every pageview from then on, `confirmed` those a browser vouched for. Null
+ * @returns {{since: number, all: Array, confirmed: Array}|null} `since` is the first confirmation of
+ *   a pageview; `all` is every pageview from then on, `confirmed` those a browser vouched for. Null
  *   when nothing confirms (the script is not on the site yet).
  */
 function splitConfirmed(pageviews, requests) {
+  // Only a confirmation of a counted pageview says the script is live: a scanner's or a test's
+  // stray POST must not start the comparison.
+  const counted = new Set(pageviews.map((e) => keyOf(e, timeOf(e))));
   const keys = new Set();
   let since = Infinity;
   for (const r of requests) {
     if (r.method !== 'POST' || !(r.status >= 200 && r.status < 300)) continue;
     const t = timeOf(r);
     if (Number.isNaN(t)) continue;
-    since = Math.min(since, t);
-    keys.add(keyOf(r, t));
-    keys.add(keyOf(r, t - MIDNIGHT_GRACE_MS));
+    for (const key of [keyOf(r, t), keyOf(r, t - MIDNIGHT_GRACE_MS)]) {
+      if (!counted.has(key)) continue;
+      since = Math.min(since, t);
+      keys.add(key);
+    }
   }
   if (keys.size === 0) return null;
   // The page itself was fetched a moment before it could confirm
