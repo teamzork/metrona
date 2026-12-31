@@ -10,7 +10,7 @@
 const fs = require('fs').promises;
 const path = require('path');
 const yaml = require('js-yaml');
-const { pageOf } = require('./visitor-groups');
+const { pageOf, keyNumbers } = require('./visitor-groups');
 
 const VERSION = 1;
 const DEFAULTS = { visitDays: 90, pages: 5000 };
@@ -68,6 +68,8 @@ function mergeHistory(kept, found, options) {
   const keepVisitsFrom = new Date(now.getTime() - visitDays * 86400000).toISOString().slice(0, 10);
   const days = [...byDate.values()]
     .sort((a, b) => (a.date < b.date ? -1 : 1))
+    // Days written before key numbers existed get them now, while their visits are still there
+    .map((d) => (d.key || !d.visits.length ? d : { ...d, key: keyNumbers(d.visits) }))
     .map((d) => (d.date < keepVisitsFrom && d.visits.length ? { ...d, visits: [] } : d));
 
   // Pages: what the sitemap lists, and whatever else a browser opened. Pages only robots found
@@ -99,6 +101,8 @@ function mergeHistory(kept, found, options) {
     // What `pages` and `broken` cover: the logs still on disk
     window: { from: found.days[0]?.date || null, to: found.days[found.days.length - 1]?.date || null },
     history_from: days[0]?.date || null,
+    // The first day whose single visits are still kept; earlier days have only their numbers
+    visits_from: days.find((d) => d.date >= keepVisitsFrom)?.date || null,
     visit_columns: ['source', 'country', 'device', 'browser', 'system', 'minutes', 'pages'],
     bot_columns: ['name', 'company', 'kind', 'requests', 'missing'],
     days,

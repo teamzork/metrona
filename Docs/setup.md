@@ -208,6 +208,9 @@ Per day the file has totals for each group, requests per robot, views by people 
 visits by people one by one: source host, country, device, browser, system, minutes and pages, in
 order. It holds no address, visitor hash, query string or full referrer. Still, a list of single
 visits says more than totals do, so keep the file private; `visitDays` limits how long it keeps them.
+Each day's own numbers stay for good, however soon the logs are rotated: the totals, robots, views
+per page, and under `key` the visits per source, country, device, browser, system, entry page and
+exit page. This file is then the only copy of days whose logs are gone, so back it up.
 For the logs still on disk it also lists pages (who opened them, and when a person last did) and
 broken links with the pages that link to them.
 
