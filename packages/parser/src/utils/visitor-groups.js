@@ -35,7 +35,7 @@ const TOO_FAST = { pages: 6, secondsPerPage: 10 };
 /** A page opened sooner than this after the last one is a frame or a redirect, not a click. */
 const CLICK_MS = 2000;
 
-const LIMITS = { visitsPerDay: 1000, pathLength: 200, broken: 300, linkedFrom: 5, robotsPerDay: 40 };
+const LIMITS = { visitsPerDay: 1000, pathLength: 200, broken: 300, linkedFrom: 5, robotsPerDay: 40, keyRows: 100 };
 
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -67,6 +67,28 @@ function hostOf(referrer) {
   } catch {
     return null;
   }
+}
+
+/**
+ * What a day's visits add up to, kept for good after the visits themselves are dropped: how many
+ * visits had each source, country, device, browser and system, and entered at and left from each page.
+ * @param {Array} rows - Visits as finish() lists them
+ */
+function keyNumbers(rows) {
+  const lists = { sources: 0, countries: 1, devices: 2, browsers: 3, systems: 4 };
+  const key = {};
+  const count = (name, value) => {
+    const map = new Map();
+    for (const row of rows) {
+      const v = value(row);
+      if (v !== null && v !== undefined) bump(map, v);
+    }
+    key[name] = Object.fromEntries(top(map, LIMITS.keyRows));
+  };
+  for (const [name, column] of Object.entries(lists)) count(name, (row) => row[column]);
+  count('entered', (row) => row[6][0]);
+  count('left', (row) => row[6][row[6].length - 1]);
+  return key;
 }
 
 class VisitorGroups {
@@ -354,6 +376,7 @@ class VisitorGroups {
         broken: d.broken,
         pages: Object.fromEntries(top(views, 500)),
         cities: Object.fromEntries(top(cities, 100)),
+        key: keyNumbers(rows),
         visits: rows.slice(0, LIMITS.visitsPerDay),
       };
     });
@@ -391,4 +414,4 @@ class VisitorGroups {
   }
 }
 
-module.exports = { VisitorGroups, pageOf, hostOf };
+module.exports = { VisitorGroups, keyNumbers, pageOf, hostOf };

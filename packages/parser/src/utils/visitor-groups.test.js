@@ -54,6 +54,7 @@ test('a visit keeps where, what and how long, and nothing that names the visitor
   const found = sort([hit('203.0.113.77', '10:00:00', '/?token=secret', { referrer: 'https://www.google.com/search?q=private' }), hit('203.0.113.77', '10:05:00', '/a/?x=1', own('/'))]);
   expect(found.days[0].visits).toEqual([['google.com', 'DE', 'Desktop', 'Safari', 'macOS', 5, ['/', '/a']]]);
   expect(found.days[0].pages).toEqual({ '/': 1, '/a': 1 });
+  expect(found.days[0].key).toEqual({ sources: { 'google.com': 1 }, countries: { DE: 1 }, devices: { Desktop: 1 }, browsers: { Safari: 1 }, systems: { macOS: 1 }, entered: { '/': 1 }, left: { '/a': 1 } });
   expect(found.days[0].cities).toEqual({ 'DE|Berlin|Berlin': 1 });
   const text = JSON.stringify({ ...found, pages: [...found.pages] });
   for (const secret of ['203.0.113', 'secret', 'private', 'AppleWebKit']) expect(text).not.toContain(secret);
@@ -128,6 +129,13 @@ describe('history', () => {
   test('single visits go after visitDays, the day stays', () => {
     const { days } = mergeHistory(null, found([day('2026-12-01', 5), day('2026-12-19', 5)]), { site, now, visitDays: 7 });
     expect(days.map((d) => d.visits.length)).toEqual([0, 1]);
+  });
+  test('a day keeps its key numbers when its visits go, even one written before they existed', () => {
+    const out = mergeHistory(null, found([day('2026-12-01', 5), day('2026-12-19', 5)]), { site, now, visitDays: 7 });
+    expect(out.days[0]).toMatchObject({ visits: [], key: { sources: { 'a.com': 1 }, countries: { DE: 1 }, entered: { '/': 1 } } });
+    expect(out.visits_from).toBe('2026-12-19');
+    const later = mergeHistory(out, found([day('2027-06-01', 5)]), { site, now: new Date('2027-06-02T00:00:00Z'), visitDays: 7 });
+    expect(later.days.map((d) => d.key.sources)).toEqual([{ 'a.com': 1 }, { 'a.com': 1 }, { 'a.com': 1 }]);
   });
   test('pages keep their first dates, and listed pages nobody opened are there', () => {
     const info = (o) => ({ unsure: 0, robots: 0, first_seen: null, last_person: null, ...o });
