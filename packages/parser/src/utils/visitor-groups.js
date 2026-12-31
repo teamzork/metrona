@@ -196,7 +196,8 @@ class VisitorGroups {
       if (!this.firstSeen.has(page) || t < this.firstSeen.get(page)) this.firstSeen.set(page, t);
       if (!(this.lastFound.get(page) >= t)) this.lastFound.set(page, t);
     }
-    if (entry.method === 'GET' && (entry.status === 200 || entry.status === 206) && this.isDownload(page)) {
+    // 304: a CDN checked its copy with the server, then gave the visitor the whole file
+    if (entry.method === 'GET' && [200, 206, 304].includes(entry.status) && this.isDownload(page)) {
       const updater = APP_UPDATER.test(entry.userAgent);
       this.downloads.push({ t, page, ip: entry.ip, agent: entry.userAgent, from: this.linkOf(entry.referrer), kind: updater ? 'apps' : robot ? 'robots' : null });
       // An app updating itself is no robot reading the site
