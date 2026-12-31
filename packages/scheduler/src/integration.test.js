@@ -44,15 +44,7 @@ describe('Scheduler Integration Tests', () => {
       await scheduler.shutdown(1000);
     }
     
-    try {
-      const files = await fs.readdir(testOutputDir);
-      for (const file of files) {
-        await fs.unlink(path.join(testOutputDir, file));
-      }
-      await fs.rmdir(testOutputDir);
-    } catch (error) {
-      // Directory might not exist or already cleaned up
-    }
+    await fs.rm(testOutputDir, { recursive: true, force: true });
   });
 
   describe('JobExecutor', () => {

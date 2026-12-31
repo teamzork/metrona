@@ -580,6 +580,29 @@ class ConfigurationManager {
       }
     }
     
+    const texts = (value) => Array.isArray(value) && value.every((v) => typeof v === 'string' && v.trim() !== '');
+    if (parserOptions.excludePaths !== undefined) {
+      if (!texts(parserOptions.excludePaths) || !parserOptions.excludePaths.every((p) => /^\/[^\s?#]*[^\s?#/]\/?$/.test(p))) {
+        throw new Error('excludePaths must be a list of paths on the site, such as [/api]');
+      }
+    }
+
+    const groups = parserOptions.visitorGroups;
+    if (groups !== undefined && groups !== false) {
+      if (typeof groups !== 'object' || groups === null || Array.isArray(groups)) {
+        throw new Error('visitorGroups must be a set of options, or false');
+      }
+      for (const key of ['ignoreAgents', 'forwardingHosts', 'referrerSpam']) {
+        if (groups[key] !== undefined && !texts(groups[key])) throw new Error(`visitorGroups.${key} must be a list of texts`);
+      }
+      if (groups.sitemap !== undefined && (typeof groups.sitemap !== 'string' || !groups.sitemap.startsWith('/'))) {
+        throw new Error('visitorGroups.sitemap must be the full path of a sitemap file on this machine');
+      }
+      if (groups.visitDays !== undefined && (!Number.isInteger(groups.visitDays) || groups.visitDays < 1)) {
+        throw new Error('visitorGroups.visitDays must be a positive integer');
+      }
+    }
+
     if (parserOptions.contentRanking) {
       if (typeof parserOptions.contentRanking !== 'object') {
         throw new Error('contentRanking must be an object');

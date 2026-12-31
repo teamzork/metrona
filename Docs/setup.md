@@ -190,6 +190,42 @@ Only a POST answered 2xx counts. The dashboard file gains `confirmation`: `since
 second opinion, not a filter: the main numbers do not change. Scrapers that drive a full browser
 still pass; people without JavaScript, or whose address changes mid-visit, are not confirmed.
 
+## People, robots and visits nobody can tell
+
+The main numbers leave robots out and count the rest as people. On a small site most of the rest
+is still not people: crawlers that copy a browser's user agent, open one page and leave. So every
+run also sorts all requests into three groups and keeps them per UTC day, after the logs are gone,
+in `visitors/<siteId>.yaml` next to the dashboard files:
+
+- **People**: visits that came through a link on another site, opened a second page from a page of
+  this one, or were confirmed by a browser (above).
+- **Unsure**: visits that pass the bot filters but show no such sign. Some are people who typed the
+  address or used a bookmark.
+- **Robots**: by purpose: `ai_training`, `ai_search`, `ai_assistant` (a person asked an assistant),
+  `search`, `seo`, `preview`, `other`, and `script` (scanners, fake browsers, hosting networks).
+
+Per day the file has totals for each group, requests per robot, views by people per page, and the
+visits by people one by one: source host, country, device, browser, system, minutes and pages, in
+order. It holds no address, visitor hash, query string or full referrer. Still, a list of single
+visits says more than totals do, so keep the file private; `visitDays` limits how long it keeps them.
+For the logs still on disk it also lists pages (who opened them, and when a person last did) and
+broken links with the pages that link to them.
+
+It is on by default. All options are optional:
+
+```yaml
+parserOptions:
+  excludePaths: [/api, /files]          # never pages, in the main numbers either
+  visitorGroups:                        # or `false` to turn it off
+    sitemap: /var/lib/metrona/sitemap.xml   # a file; finds new pages and ones nobody opens
+    ignoreAgents: [my-uptime-check]     # your own monitors, counted nowhere in this file
+    forwardingHosts: [old-name.example] # domains that only redirect here
+    referrerSpam: [spam.example]        # added to the built-in list
+    visitDays: 90                       # how long single visits are kept
+```
+
+Metrona has no network of its own, so fetch the sitemap yourself, for example daily from cron.
+
 ## Visits, devices and places
 
 Every run also works out, over the logs still on disk:

@@ -56,7 +56,9 @@ class BaseParser {
     const EXCLUDED_EXTENSIONS = [
       '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.woff', '.woff2',
       '.ttf', '.eot', '.otf', '.pdf', '.zip', '.tar', '.gz', '.mp4', '.mp3', '.avi',
-      '.mov', '.wmv', '.flv', '.webm', '.ogg', '.wav', '.xml', '.txt', '.json'
+      '.mov', '.wmv', '.flv', '.webm', '.ogg', '.wav', '.xml', '.txt', '.json',
+      '.mjs', '.map', '.wasm', '.whl', '.webp', '.avif', '.webmanifest', '.m4a', '.rss', '.atom',
+      '.dmg', '.pkg', '.exe', '.msi', '.apk', '.deb', '.rpm', '.iso', '.7z', '.rar', '.csv', '.epub'
     ];
     
     // Check if status code indicates a successful pageview
@@ -65,7 +67,7 @@ class BaseParser {
     }
 
     // Check if path has excluded extension
-    const path = entry.path.toLowerCase();
+    const path = entry.path.split('?')[0].toLowerCase();
     const hasExcludedExtension = EXCLUDED_EXTENSIONS.some(ext => 
       path.endsWith(ext.toLowerCase())
     );

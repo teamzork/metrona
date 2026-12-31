@@ -16,6 +16,8 @@ const MIDNIGHT_GRACE_MS = 5 * 60 * 1000;
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const keyOf = (e, ms) => `${e.ip}\u0000${e.userAgent}\u0000${dayOf(ms)}`;
 const timeOf = (e) => new Date(e.timestamp).getTime();
+/** The visitor-day a pageview belongs to. */
+const confirmKeyOf = (e) => keyOf(e, timeOf(e));
 
 /** @returns {boolean} Whether this request is for the confirm address (any method); never a pageview */
 function isConfirmRequest(entry, confirmPath) {
@@ -30,9 +32,21 @@ function isConfirmRequest(entry, confirmPath) {
  *   when nothing confirms (the script is not on the site yet).
  */
 function splitConfirmed(pageviews, requests) {
+  const { keys, since } = confirmedKeys(pageviews, requests);
+  if (keys.size === 0) return null;
+  // The page itself was fetched a moment before it could confirm
+  const all = pageviews.filter((e) => timeOf(e) >= since - MIDNIGHT_GRACE_MS);
+  return { since, all, confirmed: all.filter((e) => keys.has(confirmKeyOf(e))) };
+}
+
+/**
+ * The visitor-days a browser vouched for (compare with confirmKeyOf), and when the first was.
+ * @returns {{keys: Set<string>, since: number}}
+ */
+function confirmedKeys(pageviews, requests) {
   // Only a confirmation of a counted pageview says the script is live: a scanner's or a test's
   // stray POST must not start the comparison.
-  const counted = new Set(pageviews.map((e) => keyOf(e, timeOf(e))));
+  const counted = new Set(requests.length ? pageviews.map(confirmKeyOf) : []);
   const keys = new Set();
   let since = Infinity;
   for (const r of requests) {
@@ -45,10 +59,7 @@ function splitConfirmed(pageviews, requests) {
       keys.add(key);
     }
   }
-  if (keys.size === 0) return null;
-  // The page itself was fetched a moment before it could confirm
-  const all = pageviews.filter((e) => timeOf(e) >= since - MIDNIGHT_GRACE_MS);
-  return { since, all, confirmed: all.filter((e) => keys.has(keyOf(e, timeOf(e)))) };
+  return { keys, since };
 }
 
 /**
@@ -80,4 +91,4 @@ function confirmedAnalytics(split, calculatorOptions) {
   };
 }
 
-module.exports = { isConfirmRequest, splitConfirmed, confirmedAnalytics };
+module.exports = { isConfirmRequest, confirmedKeys, confirmKeyOf, splitConfirmed, confirmedAnalytics };
