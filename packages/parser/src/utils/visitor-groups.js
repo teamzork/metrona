@@ -6,7 +6,7 @@
  * never come back. This sorts every request instead of dropping it:
  *
  * - **People**: visits with a sign of a person. They came through a link on another site, opened a
- *   second page from a page of this one, or a browser confirmed them (browser-confirm.js).
+ *   second page from a page of this one (not at once, as a frame does), or a browser confirmed them (browser-confirm.js).
  * - **Unsure**: visits that pass the bot filters and show no such sign. Some are people who typed
  *   the address or opened a bookmark.
  * - **Robots**: by purpose (robots.js), plus scripts and scanners that pretend to be browsers.
@@ -31,6 +31,9 @@ const REFERRER_SPAM = ['semalt.com', 'buttons-for-website.com', 'linksdirectory.
 
 /** Six pages or more in under ten seconds each is a machine reading, not a person. */
 const TOO_FAST = { pages: 6, secondsPerPage: 10 };
+
+/** A page opened sooner than this after the last one is a frame or a redirect, not a click. */
+const CLICK_MS = 2000;
 
 const LIMITS = { visitsPerDay: 1000, pathLength: 200, broken: 300, linkedFrom: 5, robotsPerDay: 40 };
 
@@ -278,7 +281,9 @@ class VisitorGroups {
     // Scanners follow a forwarding domain's redirect and stop at the page it leads to.
     const forwardedOnly = source !== null && pages.length === 1 && this.forwarding.some((h) => source === h || source.endsWith(`.${h}`));
     const cameThroughLink = source !== null && !this.isSpam(source) && !forwardedOnly;
-    const wentOn = pages.length > 1 && views.some((v) => {
+    const wentOn = pages.length > 1 && views.some((v, i) => {
+      if (i === 0 || v.timestamp - views[i - 1].timestamp < CLICK_MS) return false;
+      if (this.page(v.path) === this.page(views[i - 1].path)) return false;
       const from = hostOf(v.referrer);
       return from !== null && this.isOwn(from);
     });

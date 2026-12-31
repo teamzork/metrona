@@ -29,6 +29,7 @@ describe('people and unsure visits', () => {
   test('a second page from a page of this site is too', () => expect(one([hit('1.1.1.1', '10:00:00', '/'), hit('1.1.1.1', '10:01:00', '/a', own('/'))])).toEqual([1, 0]));
   test('one page and no link is unsure', () => expect(one([hit('1.1.1.1', '10:00:00', '/')])).toEqual([0, 1]));
   test('two pages without following a link is unsure', () => expect(one([hit('1.1.1.1', '10:00:00', '/'), hit('1.1.1.1', '10:01:00', '/a')])).toEqual([0, 1]));
+  test('a frame that loads with its page is not a second page', () => expect(one([hit('1.1.1.1', '10:00:00', '/frames'), hit('1.1.1.1', '10:00:01', '/frame', own('/frames'))])).toEqual([0, 1]));
   test('a reload is not a second page', () => expect(one([hit('1.1.1.1', '10:00:00', '/a'), hit('1.1.1.1', '10:01:00', '/a/', own('/a'))])).toEqual([0, 1]));
   test('a confirmed visit is a person', () =>
     expect(one([hit('1.1.1.1', '10:00:00', '/'), hit('1.1.1.1', '10:00:01', '/_m/v', { method: 'POST', status: 204 })], { confirmPath: '/_m/v' })).toEqual([1, 0]));
