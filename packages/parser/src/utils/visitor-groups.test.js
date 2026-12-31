@@ -1,5 +1,6 @@
 const { VisitorGroups, pageOf, hostOf } = require('./visitor-groups');
 const { identifyRobot } = require('./robots');
+const { isOldBrowser } = require('./user-agent');
 const { parseSitemap, mergeHistory } = require('./visitor-history');
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
@@ -47,6 +48,39 @@ describe('people and unsure visits', () => {
     const pages = (step) => Array.from({ length: 6 }, (_, i) => hit('1.1.1.1', `10:${String(Math.floor((i * step) / 60)).padStart(2, '0')}:${String((i * step) % 60).padStart(2, '0')}`, `/p${i}`, own('/p')));
     expect(one(pages(4))).toEqual([0, 1]);
     expect(one(pages(30))).toEqual([1, 0]);
+  });
+});
+
+describe('suspicious visits', () => {
+  const chrome = (v) => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Safari/537.36`;
+  const from = (n, userAgent, path = '/') => hit(`1.1.1.${n}`, '10:00:00', path, { userAgent, referrer: 'https://fake.org/' });
+  const crowd = [1, 2, 3].map((n) => from(n, chrome(120)));
+  test('a crowd in old browsers that all leave at once is set apart, whole', () => {
+    const { days, pages } = sort(crowd);
+    expect(days[0].people.visits).toBe(0);
+    expect(days[0].visits).toEqual([]);
+    expect(days[0].suspicious).toMatchObject({ total: { visits: 3, visitors: 3, views: 3, one_page: 3 }, pages: { '/': 3 }, key: { sources: { 'fake.org': 3 } } });
+    expect(days[0].suspicious.visits).toHaveLength(3);
+    expect(pages.get('/')?.last_person ?? null).toBeNull();
+  });
+  test('whoever in it went on, was confirmed or has a current browser is a person', () => {
+    const more = [...crowd, ...[5, 6, 7, 8, 9].map((n) => from(n, chrome(120))), from(10, chrome(155)), hit('1.1.1.1', '10:01:00', '/a', { ...own('/'), userAgent: chrome(120) })];
+    const [d] = sort([...more, hit('1.1.1.2', '10:00:01', '/_m/v', { method: 'POST', status: 204, userAgent: chrome(120) })], { confirmPath: '/_m/v' }).days;
+    // 6 of 9 alike is too mixed; one more like them is enough
+    expect(d).not.toHaveProperty('suspicious');
+    const [e] = sort([...crowd, ...[4, 5, 6, 7, 8].map((n) => from(n, chrome(120))), from(9, chrome(155)), hit('1.1.1.1', '10:01:00', '/a', { ...own('/'), userAgent: chrome(120) })]).days;
+    expect([e.people.visits, e.suspicious.total.visits]).toEqual([2, 7]);
+  });
+  test('a few old browsers among current ones, or fewer than three, are people', () => {
+    expect(sort([...crowd, from(4, chrome(155)), from(5, chrome(156))]).days[0]).toMatchObject({ people: { visits: 5 } });
+    expect(sort(crowd.slice(1)).days[0]).not.toHaveProperty('suspicious');
+    expect(sort(crowd, { botFilter: false }).days[0]).not.toHaveProperty('suspicious');
+  });
+  test('old means replaced over two years ago', () => {
+    const old = (ua) => isOldBrowser(ua, Date.UTC(2026, 11, 31));
+    const safari = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v} Mobile/15E148 Safari/604.1`;
+    expect([chrome(120), chrome(131), safari('17.4'), 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0'].map(old)).toEqual([true, true, true, true]);
+    expect([chrome(138), chrome(159), safari('18.1'), safari('26.0'), 'Something else', ''].map(old)).toEqual([false, false, false, false, false, false]);
   });
 });
 

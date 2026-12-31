@@ -70,7 +70,8 @@ function mergeHistory(kept, found, options) {
     .sort((a, b) => (a.date < b.date ? -1 : 1))
     // Days written before key numbers existed get them now, while their visits are still there
     .map((d) => (d.key || !d.visits.length ? d : { ...d, key: keyNumbers(d.visits) }))
-    .map((d) => (d.date < keepVisitsFrom && d.visits.length ? { ...d, visits: [] } : d));
+    .map((d) => (d.date < keepVisitsFrom && d.visits.length ? { ...d, visits: [] } : d))
+    .map((d) => (d.date < keepVisitsFrom && d.suspicious?.visits.length ? { ...d, suspicious: { ...d.suspicious, visits: [] } } : d));
 
   // Pages: what the sitemap lists, and whatever else a browser opened. Pages only robots found
   // outside the sitemap are mostly made-up addresses.

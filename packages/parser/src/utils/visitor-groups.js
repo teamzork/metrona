@@ -7,6 +7,9 @@
  *
  * - **People**: visits with a sign of a person. They came through a link on another site, opened a
  *   second page from a page of this one (not at once, as a frame does), or a browser confirmed them (browser-confirm.js).
+ * - **Suspicious**: visits that came through a link but look like a crowd of fake ones: one page, in
+ *   a browser years out of date, from a site that sends hardly anyone else. Some may be real, so
+ *   they are kept whole, beside the people and not among them.
  * - **Unsure**: visits that pass the bot filters and show no such sign. Some are people who typed
  *   the address or opened a bookmark.
  * - **Robots**: by purpose (robots.js), plus scripts and scanners that pretend to be browsers.
@@ -16,7 +19,7 @@
  */
 
 const { dropAutomatedVisitors, isHostingNetwork } = require('./bot-filter');
-const { classifyUserAgent } = require('./user-agent');
+const { classifyUserAgent, isOldBrowser } = require('./user-agent');
 const { identifyRobot } = require('./robots');
 const { isConfirmRequest, confirmedKeys, confirmKeyOf } = require('./browser-confirm');
 const { VISIT_GAP_MS } = require('./audience');
@@ -41,6 +44,12 @@ const TOO_FAST = { pages: 6, secondsPerPage: 10 };
 
 /** A page opened sooner than this after the last one is a frame or a redirect, not a click. */
 const CLICK_MS = 2000;
+
+/**
+ * A visit is judged with the others from its source: one person with an old phone is not suspicious,
+ * a site whose visitors nearly all have old browsers and leave at once is.
+ */
+const FAKE_CROWD = { visits: 3, share: 0.75 };
 
 const LIMITS = { visitsPerDay: 1000, pathLength: 200, broken: 300, linkedFrom: 5, robotsPerDay: 40, keyRows: 100 };
 
@@ -348,7 +357,22 @@ class VisitorGroups {
         start = i;
       }
     }
+    if (botFilter !== false) this.markSuspicious(visits);
     return visits.sort((a, b) => a.t - b.t);
+  }
+
+  markSuspicious(visits) {
+    const bySource = new Map();
+    for (const v of visits) {
+      if (!v.person || !v.source) continue;
+      if (!bySource.has(v.source)) bySource.set(v.source, []);
+      bySource.get(v.source).push(v);
+    }
+    for (const list of bySource.values()) {
+      const alike = list.filter((v) => !v.proven && v.pages.length === 1 && isOldBrowser(v.userAgent, v.t));
+      if (alike.length < FAKE_CROWD.visits || alike.length / list.length < FAKE_CROWD.share) continue;
+      for (const v of alike) v.suspicious = true;
+    }
   }
 
   visit(visitor, views, confirmed) {
@@ -379,6 +403,7 @@ class VisitorGroups {
       t,
       day: dayOf(t),
       person: !tooFast && !spam && (cameThroughLink || wentOn || seenByBrowser),
+      proven: seenByBrowser || wentOn,
       source: spam ? null : source,
       ip: first.ip,
       userAgent: first.userAgent,
@@ -401,6 +426,7 @@ class VisitorGroups {
       perDay.get(v.day).push(v);
       for (const p of v.pages) {
         if (!v.person) bump(unsureViews, p);
+        else if (v.suspicious) continue;
         else if (!(lastPerson.get(p) > v.day)) lastPerson.set(p, v.day);
       }
     }
@@ -412,12 +438,11 @@ class VisitorGroups {
       one_page: list.filter((v) => v.pages.length === 1).length,
     });
 
-    const days = [...this.days.keys()].sort().map((date) => {
-      const d = this.days.get(date);
-      const people = perDay.get(date).filter((v) => v.person);
+    /** All that is kept about a day's visits of one kind. */
+    const group = (list) => {
       const views = new Map();
       const cities = new Map();
-      const rows = people.map((v) => {
+      const rows = list.map((v) => {
         for (const p of v.pages) bump(views, p);
         const place = geo.lookup(v.ip);
         if (place && place.countryCode && (place.region || place.city)) bump(cities, `${place.countryCode}|${place.region || ''}|${place.city || ''}`);
@@ -425,10 +450,25 @@ class VisitorGroups {
         return [v.source, (place && place.countryCode) || null, tech.device, tech.browser, tech.os, v.minutes, v.pages];
       });
       return {
+        total: summary(list),
+        pages: Object.fromEntries(top(views, 500)),
+        cities: Object.fromEntries(top(cities, 100)),
+        key: keyNumbers(rows),
+        visits: rows.slice(0, LIMITS.visitsPerDay),
+      };
+    };
+
+    const days = [...this.days.keys()].sort().map((date) => {
+      const d = this.days.get(date);
+      const ofDay = perDay.get(date);
+      const people = group(ofDay.filter((v) => v.person && !v.suspicious));
+      const suspicious = ofDay.filter((v) => v.suspicious);
+      return {
         date,
         requests: d.requests,
-        people: summary(people),
-        unsure: summary(perDay.get(date).filter((v) => !v.person)),
+        people: people.total,
+        unsure: summary(ofDay.filter((v) => !v.person)),
+        ...(suspicious.length > 0 && { suspicious: group(suspicious) }),
         robots: Object.fromEntries(top(d.robots, 20)),
         bots: [...d.bots]
           .sort((a, b) => b[1].requests - a[1].requests)
@@ -436,13 +476,13 @@ class VisitorGroups {
           .map(([name, b]) => [name, b.company, b.kind, b.requests, b.missing]),
         probes: d.probes,
         broken: d.broken,
-        pages: Object.fromEntries(top(views, 500)),
-        cities: Object.fromEntries(top(cities, 100)),
-        key: keyNumbers(rows),
+        pages: people.pages,
+        cities: people.cities,
+        key: people.key,
         ...(this.downloaded.has(date) && {
           downloads: Object.fromEntries([...this.downloaded.get(date)].slice(0, LIMITS.keyRows).map(([file, d]) => [file, { ...d, from: Object.fromEntries(top(d.from, 20)) }])),
         }),
-        visits: rows.slice(0, LIMITS.visitsPerDay),
+        visits: people.visits,
       };
     });
 
