@@ -225,6 +225,7 @@ parserOptions:
     forwardingHosts: [old-name.example] # domains that only redirect here
     referrerSpam: [spam.example]        # added to the built-in list
     siblingSites: [other.example]       # your other sites: downloads keep which of their pages led here
+    downloadTypes: [otf, ttf, pdf]      # endings that are downloads here, besides zip, dmg and the like
     visitDays: 90                       # how long single visits are kept
 ```
 
@@ -232,7 +233,13 @@ Files such as `.zip` and `.dmg` are not pages but are counted as `downloads`, pe
 `people` (came from a link), `unsure` (a browser without one), `apps` (an app updating itself) and
 `robots`. `from` says where people clicked: a page of this site, a page of a sibling site, or
 another site's name. The same visitor taking the same file twice in a day is one download, and a
-download counts when it starts: a log line does not say it finished.
+download counts when it starts: a log line does not say it finished. Three things to know:
+
+- Fonts and PDFs count only with `downloadTypes`, since pages load fonts for themselves. Leave those
+  loads out of the log: browsers send `Sec-Fetch-Dest: document` for a click, `font` for a page's own.
+- The web server must log these files. A log format made for pageviews often leaves them out.
+- A CDN in front of the site answers from its own copy, and the log never sees it. Send
+  `CDN-Cache-Control: no-store` with these files, which leaves browsers' own caching alone.
 
 Metrona has no network of its own, so fetch the sitemap yourself, for example daily from cron.
 
