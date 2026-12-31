@@ -20,7 +20,14 @@ test('one confirmation covers the visitor for the day, and nobody else', () => {
 
 test('another browser on the same address is another visitor', () => {
   const out = splitConfirmed([view('1.1.1.1', '2026-12-01T10:00:00Z', '/', { userAgent: 'other' })], [ping('1.1.1.1', '2026-12-01T10:00:01Z')]);
-  expect(out.confirmed).toEqual([]);
+  expect(out).toBeNull();
+});
+
+test('a stray POST from a client with no pageview does not start the comparison', () => {
+  const views = [view('1.1.1.1', '2026-12-01T09:00:00Z'), view('1.1.1.1', '2026-12-03T10:00:00Z')];
+  const out = splitConfirmed(views, [ping('9.9.9.9', '2026-12-01T08:00:00Z', { userAgent: 'curl/8' }), ping('1.1.1.1', '2026-12-03T10:00:01Z')]);
+  expect(new Date(out.since).toISOString()).toBe('2026-12-03T10:00:01.000Z');
+  expect(out.all).toHaveLength(1);
 });
 
 test('GET, and a POST answered 404, confirm nothing', () => {
