@@ -194,11 +194,15 @@ still pass; people without JavaScript, or whose address changes mid-visit, are n
 
 The main numbers leave robots out and count the rest as people. On a small site most of the rest
 is still not people: crawlers that copy a browser's user agent, open one page and leave. So every
-run also sorts all requests into three groups and keeps them per UTC day, after the logs are gone,
+run also sorts all requests into four groups and keeps them per UTC day, after the logs are gone,
 in `visitors/<siteId>.yaml` next to the dashboard files:
 
 - **People**: visits that came through a link on another site, opened a second page from a page of
   this one, or were confirmed by a browser (above).
+- **Suspicious**: visits that came through a link but look like a crowd of fake ones. They opened
+  one page in a browser replaced over two years ago, and at least three quarters of the visits from
+  that site (three or more) did the same. Some may be real, so each day keeps them under
+  `suspicious` with the same details as people, and they are not counted among the people.
 - **Unsure**: visits that pass the bot filters but show no such sign. Some are people who typed the
   address or used a bookmark.
 - **Robots**: by purpose: `ai_training`, `ai_search`, `ai_assistant` (a person asked an assistant),

@@ -46,4 +46,30 @@ function classifyUserAgent(userAgent) {
   return { browser, os, device };
 }
 
-module.exports = { classifyUserAgent };
+const DAY = 86400000;
+
+/**
+ * About when a newer version replaced the one a browser names. Chrome (and what is built on it) and
+ * Firefox have come out every four weeks since 2021-2023, Safari every September.
+ * @returns {number|null} ms, or null for a browser it cannot date
+ */
+function replacedAt(userAgent) {
+  const ua = String(userAgent || '');
+  const version = (re) => Number(re.exec(ua)?.[1]) || null;
+  const firefox = version(/\b(?:Firefox|FxiOS)\/(\d+)/);
+  if (firefox) return Date.UTC(2023, 11, 19) + (firefox + 1 - 121) * 28 * DAY;
+  const chrome = version(/\b(?:Chrome|CriOS)\/(\d+)/);
+  if (chrome) return Date.UTC(2023, 11, 5) + (chrome + 1 - 120) * 28 * DAY;
+  const safari = version(/\bVersion\/(\d+)[\d.]* .*\bSafari\//);
+  // 18 came out in 2024, and the next one, in 2025, was called 26
+  if (safari) return Date.UTC(safari >= 26 ? 2000 + safari : safari === 18 ? 2025 : 2007 + safari, 8, 15);
+  return null;
+}
+
+/** Whether the browser was replaced more than two years before `at`. Browsers update themselves, so few people have one. */
+function isOldBrowser(userAgent, at) {
+  const replaced = replacedAt(userAgent);
+  return replaced !== null && at - replaced > 730 * DAY;
+}
+
+module.exports = { classifyUserAgent, isOldBrowser };
