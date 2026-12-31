@@ -118,6 +118,10 @@ describe('downloads', () => {
     expect(sort(font).days[0]).not.toHaveProperty('downloads');
     expect(sort(font, { downloadTypes: ['.otf'] }).days[0].downloads).toEqual({ '/fonts/A.OTF': { people: 1, unsure: 0, apps: 0, robots: 0, from: { '/fonts': 1 } } });
   });
+  test('a copy the CDN checked with the server first is a download too', () => {
+    const click = hit('1.1.1.1', '10:00:00', '/A.zip', { ...own('/fonts'), status: 304 });
+    expect(sort([click]).days[0].downloads).toEqual({ '/A.zip': { people: 1, unsure: 0, apps: 0, robots: 0, from: { '/fonts': 1 } } });
+  });
   test('taking everything is a robot, and a day without downloads says nothing', () => {
     const [d] = sort(Array.from({ length: 31 }, (_, i) => hit('1.1.1.1', '10:00:00', `/a/${i}.zip`, { referrer: 'https://a.net/' }))).days;
     expect(d.downloads['/a/0.zip']).toMatchObject({ people: 0, robots: 1 });
