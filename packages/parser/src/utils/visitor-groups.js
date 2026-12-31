@@ -1,0 +1,389 @@
+/**
+ * @fileoverview Who is behind the requests: people, robots, or visits nobody can tell.
+ *
+ * The other numbers leave robots out and count what is left as people. On a small site most of
+ * what is left is still not people: crawlers that copy a browser's user agent, open one page and
+ * never come back. This sorts every request instead of dropping it:
+ *
+ * - **People**: visits with a sign of a person. They came through a link on another site, opened a
+ *   second page from a page of this one, or a browser confirmed them (browser-confirm.js).
+ * - **Unsure**: visits that pass the bot filters and show no such sign. Some are people who typed
+ *   the address or opened a bookmark.
+ * - **Robots**: by purpose (robots.js), plus scripts and scanners that pretend to be browsers.
+ *
+ * What it keeps per day has no address and no visitor hash: a visit is where it came from, the
+ * country, the device, how long it lasted and the pages it opened.
+ */
+
+const { dropAutomatedVisitors, isHostingNetwork } = require('./bot-filter');
+const { classifyUserAgent } = require('./user-agent');
+const { identifyRobot } = require('./robots');
+const { isConfirmRequest, confirmedKeys, confirmKeyOf } = require('./browser-confirm');
+const { VISIT_GAP_MS } = require('./audience');
+
+/** Only scanners ask for these; an address that got an error for one is not a person's. */
+const EXPLOIT = /\.(?:php\d?|env|aspx?|jsp|sql|git|cgi|bak|swp)\b|\/wp-|\/\.(?!well-known)|xmlrpc|phpmy|cgi-bin|\/vendor\/|\/actuator|\/etc\/|\/server-status/i;
+/** Often a scanner, but a real site may have them, so they only keep a missing page out of the broken links. */
+const PROBE = /\.(?:ya?ml|log|old|save|conf|prod|toml|py|orig|key|db|local|dev|gz|rtf|ini|zip|tar|rar)$|\/(?:admin|config|api|login|backup|debug|graphql|console|_next|swagger|\.well-known)\b/i;
+
+/** Sites that send fake visits so their address shows up in reports like this one. */
+const REFERRER_SPAM = ['semalt.com', 'buttons-for-website.com', 'linksdirectory.', 'serpcraft.', 'universitas-brot'];
+
+/** Six pages or more in under ten seconds each is a machine reading, not a person. */
+const TOO_FAST = { pages: 6, secondsPerPage: 10 };
+
+const LIMITS = { visitsPerDay: 1000, pathLength: 200, broken: 300, linkedFrom: 5, robotsPerDay: 40 };
+
+const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+function bump(map, key, by = 1) {
+  map.set(key, (map.get(key) || 0) + by);
+}
+
+const top = (map, limit) => [...map].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, limit);
+
+/** The page an address stands for: no query, no trailing slash, readable letters. */
+function pageOf(address) {
+  let p = String(address || '/').split(/[?#]/)[0].replace(/\/{2,}/g, '/');
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+    // A stray % sign: keep the address as it was written
+  }
+  if (p.length > 1) p = p.replace(/\/+$/, '') || '/';
+  return p.slice(0, LIMITS.pathLength);
+}
+
+/** @returns {string|null} The referrer's host, or null for none and for bare IP addresses */
+function hostOf(referrer) {
+  if (!referrer || referrer === '-') return null;
+  try {
+    const host = new URL(referrer).hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+    if (!host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[')) return null;
+    return host.slice(0, 100);
+  } catch {
+    return null;
+  }
+}
+
+class VisitorGroups {
+  /**
+   * @param {Object} options
+   * @param {string[]} options.ownDomains - The site's hostnames; their subdomains count as own too
+   * @param {(entry: Object) => boolean} options.isPage - Whether a request opened a page
+   * @param {import('./geo').GeoLookup} options.geo
+   * @param {import('./geo').NetworkLookup} options.networks
+   * @param {Object|false} [options.botFilter] - parserOptions.botFilter
+   * @param {string} [options.confirmPath] - parserOptions.confirmPath
+   * @param {string[]} [options.ignoreAgents] - Text in the user agent of your own monitors
+   * @param {string[]} [options.forwardingHosts] - Domains that only redirect here
+   * @param {string[]} [options.referrerSpam] - More hosts (or parts of one) to distrust
+   */
+  constructor(options) {
+    this.options = options;
+    this.own = (options.ownDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ''));
+    this.ignore = (options.ignoreAgents || []).map((a) => a.toLowerCase());
+    this.forwarding = (options.forwardingHosts || []).map((h) => h.toLowerCase());
+    this.spam = [...REFERRER_SPAM, ...(options.referrerSpam || []).map((h) => h.toLowerCase())];
+
+    this.agents = new Map(); // user agent → robot, null (reads like a browser) or 'ignore'
+    this.pages = new Map(); // address → page, so repeated addresses share one string
+    this.days = new Map(); // day → { requests, probes, broken, robots, bots }
+    this.scanners = new Set(); // addresses that asked for an exploit
+    this.browserPages = []; // pages opened by what reads like a browser
+    this.browserOther = new Map(); // address → day → other requests
+    this.confirms = [];
+    this.missing = []; // 404s by what reads like a browser: { t, page, from, ip }
+    this.brokenPages = new Map();
+    this.robotViews = new Map(); // page → views
+    this.firstSeen = new Map(); // page → ms
+    this.lastFound = new Map(); // page → ms it was last answered properly
+  }
+
+  isOwn(host) {
+    return this.own.some((d) => host === d || host.endsWith(`.${d}`));
+  }
+
+  day(ms) {
+    const key = dayOf(ms);
+    if (!this.days.has(key)) this.days.set(key, { requests: 0, probes: 0, broken: 0, robots: new Map(), bots: new Map() });
+    return this.days.get(key);
+  }
+
+  agent(userAgent) {
+    if (!this.agents.has(userAgent)) {
+      const lower = String(userAgent || '').toLowerCase();
+      this.agents.set(userAgent, this.ignore.some((a) => lower.includes(a)) ? 'ignore' : this.options.botFilter === false ? null : identifyRobot(userAgent));
+    }
+    return this.agents.get(userAgent);
+  }
+
+  page(address) {
+    let page = this.pages.get(address);
+    if (page === undefined) {
+      page = pageOf(address);
+      this.pages.set(address, page);
+    }
+    return page;
+  }
+
+  /** One parsed log line. */
+  add(entry) {
+    const t = new Date(entry.timestamp).getTime();
+    if (Number.isNaN(t) || !entry.path) return;
+    const robot = this.agent(entry.userAgent);
+    if (robot === 'ignore') return;
+    const day = this.day(t);
+    day.requests++;
+    if (isConfirmRequest(entry, this.options.confirmPath)) {
+      if (!robot) this.confirms.push(entry);
+      return;
+    }
+
+    const page = this.page(entry.path);
+    if (entry.status >= 400 && EXPLOIT.test(page)) {
+      day.probes++;
+      if (robot) {
+        this.countRobot(day, robot, entry);
+      } else {
+        this.scanners.add(entry.ip);
+        this.countOther(entry.ip, t);
+      }
+      return;
+    }
+
+    const opened = this.options.isPage(entry);
+    if (opened) {
+      if (!this.firstSeen.has(page) || t < this.firstSeen.get(page)) this.firstSeen.set(page, t);
+      if (!(this.lastFound.get(page) >= t)) this.lastFound.set(page, t);
+    }
+    if (robot) {
+      this.countRobot(day, robot, entry);
+      if (opened) bump(this.robotViews, page);
+      if (entry.status === 404 && entry.method === 'GET') this.countMissing(entry, page, t, robot.kind);
+    } else if (opened) {
+      this.browserPages.push(entry);
+    } else {
+      this.countOther(entry.ip, t);
+      if (entry.status === 404 && entry.method === 'GET') this.missing.push({ entry, page, t });
+    }
+  }
+
+  countOther(ip, t) {
+    if (!this.browserOther.has(ip)) this.browserOther.set(ip, new Map());
+    bump(this.browserOther.get(ip), dayOf(t));
+  }
+
+  countRobot(day, robot, entry) {
+    bump(day.robots, robot.kind);
+    if (!day.bots.has(robot.name)) day.bots.set(robot.name, { company: robot.company, kind: robot.kind, requests: 0, missing: 0 });
+    const bot = day.bots.get(robot.name);
+    bot.requests++;
+    if (entry.status === 404) bot.missing++;
+  }
+
+  countMissing(entry, page, t, kind) {
+    // A page of this site that links here. Robots often name the page itself or the home page
+    // without having followed a link, so neither counts.
+    let from = null;
+    let outside = null;
+    const host = hostOf(entry.referrer);
+    if (host && this.isOwn(host)) {
+      const p = pageOf(entry.referrer.replace(/^[a-z]+:\/\/[^/]+/i, '') || '/');
+      if (p !== page && p !== '/') from = p;
+    } else if (host && !this.isSpam(host)) outside = host;
+    if (!from && PROBE.test(page)) {
+      this.day(t).probes++;
+      return;
+    }
+    this.day(t).broken++;
+    if (!this.brokenPages.has(page)) this.brokenPages.set(page, { browsers: 0, search: 0, ai: 0, other: 0, from: new Map(), outside: new Map(), first: t, last: t });
+    const b = this.brokenPages.get(page);
+    b[kind === null ? 'browsers' : kind === 'search' ? 'search' : kind.startsWith('ai_') ? 'ai' : 'other']++;
+    b.first = Math.min(b.first, t);
+    b.last = Math.max(b.last, t);
+    if (from) bump(b.from, from);
+    if (outside) bump(b.outside, outside);
+  }
+
+  isSpam(host) {
+    return this.spam.some((s) => host.includes(s));
+  }
+
+  /** Splits what reads like a browser into visits and scripts. */
+  visits() {
+    const { botFilter, networks } = this.options;
+    const hosted = new Map();
+    const fromHosting = (ip) => {
+      if (botFilter === false || botFilter?.hostingNetworks === false || !networks?.available) return false;
+      if (!hosted.has(ip)) hosted.set(ip, isHostingNetwork(networks.organisation(ip)));
+      return hosted.get(ip);
+    };
+    const isScript = (ip) => botFilter !== false && (this.scanners.has(ip) || fromHosting(ip));
+    const calm = botFilter === false ? this.browserPages : dropAutomatedVisitors(this.browserPages, botFilter || {}).kept;
+    const calmSet = new Set(calm);
+
+    const script = { name: 'Fake browsers and scanners', company: null, kind: 'script' };
+    const kept = [];
+    for (const e of this.browserPages) {
+      if (calmSet.has(e) && !isScript(e.ip)) {
+        kept.push(e);
+        continue;
+      }
+      this.countRobot(this.day(new Date(e.timestamp).getTime()), script, e);
+      bump(this.robotViews, this.page(e.path));
+    }
+    for (const [ip, perDay] of this.browserOther) {
+      if (!isScript(ip)) continue;
+      for (const [d, n] of perDay) {
+        const day = this.days.get(d);
+        bump(day.robots, 'script', n);
+        if (!day.bots.has(script.name)) day.bots.set(script.name, { company: null, kind: 'script', requests: 0, missing: 0 });
+        day.bots.get(script.name).requests += n;
+      }
+    }
+    for (const { entry, page, t } of this.missing) if (!isScript(entry.ip)) this.countMissing(entry, page, t, null);
+
+    const byVisitor = new Map();
+    for (const e of kept) {
+      const key = `${e.ip}\u0000${e.userAgent}`;
+      if (!byVisitor.has(key)) byVisitor.set(key, []);
+      byVisitor.get(key).push(e);
+    }
+    const confirmed = confirmedKeys(kept, this.confirms).keys;
+    const visits = [];
+    for (const [visitor, views] of byVisitor) {
+      views.sort((a, b) => a.timestamp - b.timestamp);
+      let start = 0;
+      for (let i = 1; i <= views.length; i++) {
+        if (i < views.length && views[i].timestamp - views[i - 1].timestamp <= VISIT_GAP_MS) continue;
+        visits.push(this.visit(visitor, views.slice(start, i), confirmed));
+        start = i;
+      }
+    }
+    return visits.sort((a, b) => a.t - b.t);
+  }
+
+  visit(visitor, views, confirmed) {
+    const first = views[0];
+    const t = first.timestamp.getTime();
+    const pages = [];
+    for (const v of views) {
+      const p = this.page(v.path);
+      if (pages[pages.length - 1] !== p) pages.push(p); // a reload or a redirect to itself is one page
+    }
+    const seconds = (views[views.length - 1].timestamp - first.timestamp) / 1000;
+    const host = hostOf(first.referrer);
+    const source = host && !this.isOwn(host) ? host : null;
+    // Scanners follow a forwarding domain's redirect and stop at the page it leads to.
+    const forwardedOnly = source !== null && pages.length === 1 && this.forwarding.some((h) => source === h || source.endsWith(`.${h}`));
+    const cameThroughLink = source !== null && !this.isSpam(source) && !forwardedOnly;
+    const wentOn = pages.length > 1 && views.some((v) => {
+      const from = hostOf(v.referrer);
+      return from !== null && this.isOwn(from);
+    });
+    const tooFast = pages.length >= TOO_FAST.pages && seconds / pages.length < TOO_FAST.secondsPerPage;
+    const seenByBrowser = views.some((v) => confirmed.has(confirmKeyOf(v)));
+    const spam = source !== null && this.isSpam(source);
+    return {
+      visitor,
+      t,
+      day: dayOf(t),
+      person: !tooFast && !spam && (cameThroughLink || wentOn || seenByBrowser),
+      source: spam ? null : source,
+      ip: first.ip,
+      userAgent: first.userAgent,
+      minutes: Math.round(seconds / 60),
+      pages,
+    };
+  }
+
+  /**
+   * @returns {Object} `days` (one record per UTC day in the logs) and what is only known over the
+   *   whole window: `pages` and `broken`
+   */
+  finish() {
+    const visits = this.visits();
+    const geo = this.options.geo;
+    const unsureViews = new Map();
+    const lastPerson = new Map();
+    const perDay = new Map([...this.days.keys()].map((d) => [d, []]));
+    for (const v of visits) {
+      perDay.get(v.day).push(v);
+      for (const p of v.pages) {
+        if (!v.person) bump(unsureViews, p);
+        else if (!(lastPerson.get(p) > v.day)) lastPerson.set(p, v.day);
+      }
+    }
+
+    const summary = (list) => ({
+      visits: list.length,
+      visitors: new Set(list.map((v) => v.visitor)).size,
+      views: list.reduce((n, v) => n + v.pages.length, 0),
+      one_page: list.filter((v) => v.pages.length === 1).length,
+    });
+
+    const days = [...this.days.keys()].sort().map((date) => {
+      const d = this.days.get(date);
+      const people = perDay.get(date).filter((v) => v.person);
+      const views = new Map();
+      const cities = new Map();
+      const rows = people.map((v) => {
+        for (const p of v.pages) bump(views, p);
+        const place = geo.lookup(v.ip);
+        if (place && place.countryCode && (place.region || place.city)) bump(cities, `${place.countryCode}|${place.region || ''}|${place.city || ''}`);
+        const tech = classifyUserAgent(v.userAgent);
+        return [v.source, (place && place.countryCode) || null, tech.device, tech.browser, tech.os, v.minutes, v.pages];
+      });
+      return {
+        date,
+        requests: d.requests,
+        people: summary(people),
+        unsure: summary(perDay.get(date).filter((v) => !v.person)),
+        robots: Object.fromEntries(top(d.robots, 20)),
+        bots: [...d.bots]
+          .sort((a, b) => b[1].requests - a[1].requests)
+          .slice(0, LIMITS.robotsPerDay)
+          .map(([name, b]) => [name, b.company, b.kind, b.requests, b.missing]),
+        probes: d.probes,
+        broken: d.broken,
+        pages: Object.fromEntries(top(views, 500)),
+        cities: Object.fromEntries(top(cities, 100)),
+        visits: rows.slice(0, LIMITS.visitsPerDay),
+      };
+    });
+
+    const known = new Set([...lastPerson.keys(), ...unsureViews.keys()]);
+    const pages = new Map();
+    for (const p of new Set([...known, ...this.robotViews.keys()])) {
+      pages.set(p, {
+        unsure: unsureViews.get(p) || 0,
+        robots: this.robotViews.get(p) || 0,
+        first_seen: this.firstSeen.has(p) ? dayOf(this.firstSeen.get(p)) : null,
+        last_person: lastPerson.get(p) || null,
+      });
+    }
+
+    const hits = (b) => b.browsers + b.search + b.ai + b.other;
+    const broken = [...this.brokenPages]
+      .filter(([, b]) => b.from.size || b.outside.size)
+      .sort((a, b) => (b[1].from.size > 0) - (a[1].from.size > 0) || hits(b[1]) - hits(a[1]))
+      .slice(0, LIMITS.broken)
+      .map(([path, b]) => ({
+        path,
+        browsers: b.browsers,
+        search: b.search,
+        ai: b.ai,
+        other: b.other,
+        linked_from: top(b.from, LIMITS.linkedFrom).map(([p]) => p),
+        outside: top(b.outside, LIMITS.linkedFrom).map(([h]) => h),
+        first_seen: dayOf(b.first),
+        last_seen: dayOf(b.last),
+        // Answered properly since the last failure
+        fixed: (this.lastFound.get(path) || 0) > b.last,
+      }));
+    return { days, pages, broken };
+  }
+}
+
+module.exports = { VisitorGroups, pageOf, hostOf };

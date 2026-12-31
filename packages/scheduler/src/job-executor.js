@@ -11,8 +11,10 @@ const { NginxLogParser } = require('../../parser/src/parsers/nginx');
 const { CaddyLogParser } = require('../../parser/src/parsers/caddy');
 const BaseParser = require('../../parser/src/parsers/base');
 const { isLikelyBot, dropAutomatedVisitors, dropHostingNetworks } = require('../../parser/src/utils/bot-filter');
-const { NetworkLookup } = require('../../parser/src/utils/geo');
+const { GeoLookup, NetworkLookup } = require('../../parser/src/utils/geo');
 const { isConfirmRequest, splitConfirmed, confirmedAnalytics } = require('../../parser/src/utils/browser-confirm');
+const { VisitorGroups } = require('../../parser/src/utils/visitor-groups');
+const { readSitemap, updateVisitorFile } = require('../../parser/src/utils/visitor-history');
 const { writeDashboardFile, toDashboardSchema } = require('../../parser/src/utils/dashboard-export');
 const { AnalyticsCalculator } = require('../../parser/src/utils/analytics-calculator');
 const { YamlDatasetWriter } = require('../../parser/src/utils/yaml-writer');
@@ -139,6 +141,20 @@ class JobExecutor {
         // Requests a page's script makes once a browser shows it (browser-confirm.js)
         const confirmPath = siteConfig.parserOptions?.confirmPath;
         const confirmRequests = [];
+        // Addresses under these are the site's own machinery (an API, downloads), never pages
+        const excluded = (siteConfig.parserOptions?.excludePaths || []).map((p) => p.replace(/\/+$/, ''));
+        const isPage = (entry) => parser.isPageview(entry) && !excluded.some((p) => entry.path === p || entry.path.startsWith(`${p}/`) || entry.path.startsWith(`${p}?`));
+        const groupOptions = siteConfig.parserOptions?.visitorGroups;
+        const networks = new NetworkLookup();
+        const groups = groupOptions === false ? null : new VisitorGroups({
+          ...groupOptions,
+          ownDomains: calculatorOptions.ownDomains,
+          isPage,
+          geo: new GeoLookup(),
+          networks,
+          botFilter: siteConfig.parserOptions?.botFilter,
+          confirmPath
+        });
         
         // Process log entries in batches with error isolation (Requirement 10.4)
         try {
@@ -151,8 +167,9 @@ class JobExecutor {
               // A line rsyslog folded ("message repeated 3 times: [...]") counts as often as it happened.
               const validEntries = BaseParser.expandRepeats(batch.filter(entry => entry !== null));
               for (const entry of validEntries) {
+                if (groups) groups.add(entry);
                 if (isConfirmRequest(entry, confirmPath)) confirmRequests.push(entry);
-                else if (parser.isPageview(entry) && !isLikelyBot(entry.userAgent)) pageviews.push(entry);
+                else if (isPage(entry) && !isLikelyBot(entry.userAgent)) pageviews.push(entry);
               }
               totalEntriesProcessed += validEntries.length;
             }
@@ -177,7 +194,7 @@ class JobExecutor {
         // With METRONA_ASN_DB, cloud and hosting networks too (botFilter.hostingNetworks: false keeps them)
         const hosted = botFilter === false || botFilter?.hostingNetworks === false
           ? { kept: counted.kept, dropped: 0 }
-          : dropHostingNetworks(counted.kept, new NetworkLookup());
+          : dropHostingNetworks(counted.kept, networks);
         if (hosted.kept.length > 0) calculator.processBatch(hosted.kept);
         if (counted.dropped > 0 || hosted.dropped > 0) {
           console.log(`[INFO] ${new Date().toISOString()} ${siteId}: left out ${counted.dropped} pageviews from ${counted.droppedVisitorDays} crawler-like visitor-days and ${hosted.dropped} from hosting networks`);
@@ -228,6 +245,19 @@ class JobExecutor {
           throw new Error(`YAML generation failed for ${siteId}, existing data preserved: ${yamlError.message}`);
         }
         
+        // The main numbers are saved, so a failure here is reported and the run still counts
+        if (groups) {
+          try {
+            await updateVisitorFile(this.dashboardDataDir, groups.finish(), {
+              site: { id: siteId, name: siteConfig.siteName, domain: siteConfig.domain },
+              sitemap: await readSitemap(groupOptions?.sitemap),
+              visitDays: groupOptions?.visitDays
+            });
+          } catch (groupsError) {
+            this.logProcessingError(siteId, 'visitor_groups', groupsError);
+          }
+        }
+
         // Update processing state only on successful completion
         this.lastProcessedPositions.set(siteId, currentPosition);
         
