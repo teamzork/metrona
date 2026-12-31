@@ -574,6 +574,12 @@ class ConfigurationManager {
       }
     }
     
+    if (parserOptions.confirmPath !== undefined) {
+      if (typeof parserOptions.confirmPath !== 'string' || !/^\/[^\s?#]+$/.test(parserOptions.confirmPath)) {
+        throw new Error('confirmPath must be a path on the site, such as /_m/v');
+      }
+    }
+    
     if (parserOptions.contentRanking) {
       if (typeof parserOptions.contentRanking !== 'object') {
         throw new Error('contentRanking must be an object');

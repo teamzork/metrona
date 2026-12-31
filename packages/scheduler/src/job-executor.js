@@ -12,6 +12,7 @@ const { CaddyLogParser } = require('../../parser/src/parsers/caddy');
 const BaseParser = require('../../parser/src/parsers/base');
 const { isLikelyBot, dropAutomatedVisitors, dropHostingNetworks } = require('../../parser/src/utils/bot-filter');
 const { NetworkLookup } = require('../../parser/src/utils/geo');
+const { isConfirmRequest, splitConfirmed, confirmedAnalytics } = require('../../parser/src/utils/browser-confirm');
 const { writeDashboardFile, toDashboardSchema } = require('../../parser/src/utils/dashboard-export');
 const { AnalyticsCalculator } = require('../../parser/src/utils/analytics-calculator');
 const { YamlDatasetWriter } = require('../../parser/src/utils/yaml-writer');
@@ -115,15 +116,17 @@ class JobExecutor {
           throw new Error(`Failed to initialize log reader for ${siteId}: ${readerError.message}`);
         }
         
+        const calculatorOptions = {
+          timezone: siteConfig.timezone || this.timezone,
+          salt: this.salt,
+          contentRankingOptions: siteConfig.parserOptions?.contentRanking,
+          ownDomains: [siteConfig.domain, ...(siteConfig.aliases || [])]
+        };
+
         // Create analytics calculator with error isolation
         let calculator;
         try {
-          calculator = new AnalyticsCalculator({
-            timezone: siteConfig.timezone || this.timezone,
-            salt: this.salt,
-            contentRankingOptions: siteConfig.parserOptions?.contentRanking,
-            ownDomains: [siteConfig.domain, ...(siteConfig.aliases || [])]
-          });
+          calculator = new AnalyticsCalculator(calculatorOptions);
         } catch (calculatorError) {
           throw new Error(`Failed to initialize analytics calculator for ${siteId}: ${calculatorError.message}`);
         }
@@ -133,6 +136,9 @@ class JobExecutor {
         let processingErrors = [];
         // Collected whole, so visitors that behave like crawlers can be dropped before counting
         const pageviews = [];
+        // Requests a page's script makes once a browser shows it (browser-confirm.js)
+        const confirmPath = siteConfig.parserOptions?.confirmPath;
+        const confirmRequests = [];
         
         // Process log entries in batches with error isolation (Requirement 10.4)
         try {
@@ -145,7 +151,8 @@ class JobExecutor {
               // A line rsyslog folded ("message repeated 3 times: [...]") counts as often as it happened.
               const validEntries = BaseParser.expandRepeats(batch.filter(entry => entry !== null));
               for (const entry of validEntries) {
-                if (parser.isPageview(entry) && !isLikelyBot(entry.userAgent)) pageviews.push(entry);
+                if (isConfirmRequest(entry, confirmPath)) confirmRequests.push(entry);
+                else if (parser.isPageview(entry) && !isLikelyBot(entry.userAgent)) pageviews.push(entry);
               }
               totalEntriesProcessed += validEntries.length;
             }
@@ -196,6 +203,8 @@ class JobExecutor {
               siteConfig.parserOptions?.topContentLimit || 20
             )
           };
+          const confirmation = confirmPath ? confirmedAnalytics(splitConfirmed(hosted.kept, confirmRequests), calculatorOptions) : null;
+          if (confirmation) analytics.confirmation = confirmation;
         } catch (analyticsError) {
           throw new Error(`Failed to generate analytics for ${siteId}: ${analyticsError.message}`);
         }
